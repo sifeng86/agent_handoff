@@ -23,17 +23,21 @@ Rules: [`template/.handoff/PROTOCOL.md`](template/.handoff/PROTOCOL.md). Full ex
 
 ### With an agent (recommended)
 
-Open any agent (Claude Code, Codex, agy) in your project and say:
+Works for a new or empty folder and for an existing project. Open any agent (Claude Code, Codex, agy) in the project folder and say one of:
 
-> Install agent handoff into this project, following `<path-or-URL of this repo>/INSTALL.md`.
+> Install agent handoff into this project, following https://github.com/sifeng86/agent_handoff/blob/main/INSTALL.md
 
-It checks the project, asks what it needs one question at a time (existing workflow, branch, roles, artifacts folder, push), shows a summary, and changes nothing until you confirm. It never overwrites existing files.
+> Install agent handoff into this project, following `<your clone of this repo>/INSTALL.md`
+
+The agent checks the project, then offers to accept all its recommendations at once or go through them one by one: git setup if needed (`git init`, a GitHub remote via `gh`), existing workflow, branch, roles, artifacts folder, push, and headless mode. It shows a summary and changes nothing until you confirm; it never overwrites existing files. Afterwards, read `.handoff/GUIDE.md` in your project: a short user guide in your language.
+
+Running agents from scripts or schedules (headless)? On each such machine say: "Set up headless mode for agent handoff, following <the same INSTALL.md>".
 
 ### By hand
 
 From this repo's root, with `P=<your project>` and `A=docs/handoff` (the artifacts folder; change it if you use another, see step 6):
 
-1. Check that `$P/.handoff/` does not exist (if it does, see Update). If the project already has an agent workflow (a `.agent-state.md`, relay commits, a handoff folder), decide first whether to migrate its unfinished task into `.handoff/state.md`.
+1. New folder: `git init`, commit, and add a remote first (see Prerequisites). Check that `$P/.handoff/` does not exist (if it does, see Update). If the project already has an agent workflow (a `.agent-state.md`, relay commits, a handoff folder), decide first whether to migrate its unfinished task into `.handoff/state.md`.
 2. Copy the protocol and roles, and create the artifacts folder:
    ```bash
    cp -r template/.handoff "$P/" && mkdir -p "$P/$A" && touch "$P/$A/.gitkeep"
@@ -55,12 +59,12 @@ Optional: if your agent tool can turn off its automatic memory, consider doing s
 
 ### Update an installed project
 
-With an agent: "Update agent handoff in this project, following `<path-or-URL>/INSTALL.md`." It replaces `PROTOCOL.md` and asks about each other difference.
+With an agent: "Update agent handoff in this project, following `<path-or-URL>/INSTALL.md`." It replaces `PROTOCOL.md` and `GUIDE.md` and asks about each other difference.
 
-By hand: only `PROTOCOL.md` is template-owned; everything else in `.handoff/` belongs to the project.
+By hand: only `PROTOCOL.md` and `GUIDE.md` are template-owned; everything else in `.handoff/` belongs to the project.
 
 ```bash
-cp template/.handoff/PROTOCOL.md "$P/.handoff/"
+cp template/.handoff/PROTOCOL.md template/.handoff/GUIDE.md "$P/.handoff/"
 diff -ru template/.handoff/roles "$P/.handoff/roles"   # merge role changes by hand
 diff template/.handoff/state.md "$P/.handoff/state.md"  # add or remove fields by hand
 diff <(sed -n '/handoff:begin/,/handoff:end/p' template/AGENTS.md) <(sed -n '/handoff:begin/,/handoff:end/p' "$P/AGENTS.md")  # refresh the block by hand
