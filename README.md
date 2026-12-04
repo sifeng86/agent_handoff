@@ -30,9 +30,9 @@ Works for a new or empty folder and for an existing project. Open any agent (Cla
 
 > Install agent handoff into this project, following `<your clone of this repo>/INSTALL.md`
 
-The agent checks the project, then offers to accept all its recommendations at once or go through them one by one: git setup if needed (`git init`, a GitHub remote via `gh`), existing workflow, branch, roles, artifacts folder, push, and headless mode. It shows a summary and changes nothing until you confirm; it never overwrites existing files. Afterwards, read `.handoff/GUIDE.md` in your project: a short user guide in your language.
+The agent checks the project, then offers to accept all its recommendations at once or go through them one by one: git setup if needed (`git init`, a GitHub remote via `gh`), existing workflow, branch, roles, artifacts folder, push, and machine setup (agy auto relay, headless). It shows a summary and changes nothing until you confirm; it never overwrites existing files. Afterwards, read `.handoff/GUIDE.md` in your project: a short user guide in your language.
 
-Running agents from scripts or schedules (headless)? On each such machine say: "Set up headless mode for agent handoff, following <the same INSTALL.md>".
+Using agy for auto relay, or running agents from scripts (headless)? On each such machine say once: "Set up this machine for agent handoff, following <the same INSTALL.md>".
 
 ### By hand
 
@@ -122,5 +122,5 @@ Without a planner (small fixes), your instruction is the spec: state scope, expe
 
 ## Tool environment notes
 
-Agents must be able to commit and push without a prompt they cannot answer. Per-tool settings (Codex `writable_roots`, agy `permissions.allow`, Claude Code allow-lists) are in [`INSTALL.md`](INSTALL.md), "Headless setup". Codex's `bwrap` sandbox fails on some hosts; run Codex where it works.
+Agents must be able to commit and push without a prompt they cannot answer. Per-tool settings (Codex `writable_roots`, agy `permissions.allow`, Claude Code allow-lists) are in [`INSTALL.md`](INSTALL.md), "Machine setup". Codex's `bwrap` sandbox fails on some hosts; run Codex where it works.
 

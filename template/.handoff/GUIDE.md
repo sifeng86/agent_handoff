@@ -41,7 +41,7 @@ Without a planner, your instruction is the spec: say what to change, the expecte
 Open one window per role (any tool, any machine), open the task, then say `接手，自動接力` in the window that works now and `<role>，自動接力` in the others, e.g. `reviewer，自動接力`. Each agent waits in a shell loop on git, costing no tokens, and wakes when its role's turn comes.
 - It stops when the task needs you (`Relay-To: user`), when the task is done or changes, or after about 6 h without a turn. For the next task, say `自動接力` again in each window.
 - Pause everything: `touch .git/HANDOFF_PAUSE` in the project folder on each machine; delete it to allow waiting again. An agent already working finishes its turn first.
-- Not every tool supports it; `.handoff/PROTOCOL.md` §10 lists how each one waits.
+- Each new agent window asks a few permissions at the start (the wait loop, test commands): choose "always". agy needs a one-time setup per machine; ask an agent there to "set up this machine for agent handoff, following the agent_handoff INSTALL.md".
 
 ## Where things are
 - `.handoff/state.md`: the current task card. Its git history is the handoff log.
@@ -49,5 +49,5 @@ Open one window per role (any tool, any machine), open the task, then say `接�
 - `docs/handoff/` (or the folder named in `AGENTS.md`): plans, specs, reviews, questions.
 - `.handoff/PROTOCOL.md`: the full rules agents follow.
 
-## Running agents unattended (headless)
-Interactive sessions ask before running commands, so nothing needs setting up. If you run agents from scripts or schedules (`claude -p`, `codex exec`, `agy -p`), each machine needs permission settings; ask an agent on that machine to "set up headless mode for agent handoff, following the agent_handoff INSTALL.md".
+## Running agents from scripts (headless)
+If you run agents from scripts or schedules (`claude -p`, `codex exec`, `agy -p`), each machine needs permission settings; ask an agent on that machine to "set up this machine for agent handoff, following the agent_handoff INSTALL.md".

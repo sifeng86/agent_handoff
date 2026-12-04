@@ -1,6 +1,6 @@
 # Install agent handoff (instructions for the agent)
 
-The user asked you to install or update agent handoff in their project, or to set up headless mode. Work like an install wizard: check first, ask what you need, and change nothing until the user confirms the final summary.
+The user asked you to install or update agent handoff in their project, or to set up auto relay or headless mode on a machine. Work like an install wizard: check first, ask what you need, and change nothing until the user confirms the final summary.
 
 - **TEMPLATE**: this repo. If the user gave a URL, `git clone --depth 1 https://github.com/sifeng86/agent_handoff` (or the URL given) into a temporary directory outside the project. Copy from `TEMPLATE/template/`.
 - **PROJECT**: the directory you are working in, unless the user names another. It may be empty or not yet a git repo.
@@ -46,10 +46,10 @@ Report the findings in a few bullets: what is there, what the install will add, 
 7. **Ignored paths** (only if Step 1 found any): propose a `.gitignore` exception; handoff files must be committed.
 8. **Push**: push the install commit now? Other machines and accounts get it only after a push. Recommend yes when there is a remote.
 9. **Guide language**: the language of `.handoff/GUIDE.md`. Recommend the language the user writes to you in (e.g. 繁體中文).
-10. **Headless**: will you run agents from scripts or schedules (`claude -p`, `codex exec`, `agy -p`) on this machine? Recommend no. Yes: run **Headless setup** after Step 5.
+10. **Machine setup**: will agents on this machine take turns by themselves (auto relay, PROTOCOL §10) with agy, or run from scripts or schedules (`claude -p`, `codex exec`, `agy -p`)? Yes: run **Machine setup** after Step 5. Recommend yes for agy auto relay, no for headless unless the user scripts agents. Skip if this machine was set up before and PROJECT is inside the allowed folder.
 
 ## Step 3. Confirm
-Show one summary: git setup, unpushed commits that the push would also send, files to create, files to change, roles, branch, artifacts folder, migration, commit message, push yes/no, guide language, headless yes/no. Change nothing until the user says yes. If the user changes an answer, show the summary again.
+Show one summary: git setup, unpushed commits that the push would also send, files to create, files to change, roles, branch, artifacts folder, migration, commit message, push yes/no, guide language, machine setup yes/no. Change nothing until the user says yes. If the user changes an answer, show the summary again.
 
 ## Step 4. Install
 1. Git setup from 2.1, if any. With an upstream: `git pull --ff-only`; if it fails, ask.
@@ -92,12 +92,17 @@ Show one summary: git setup, unpushed commits that the push would also send, fil
 3. Diff roles (`TEMPLATE/template/.handoff/roles/` against `PROJECT/.handoff/roles/`), the field names in `state.md`, and the handoff block in `AGENTS.md`. For each difference, ask whether to apply it, one at a time.
 4. Confirm the summary (Step 3), `git pull --ff-only`, apply, verify, and commit as `chore: update agent handoff`. Push if agreed.
 
-## Headless setup (one machine)
-Interactive sessions ask before running commands, so they need nothing. Headless runs cannot ask, so the tool must allow commit, push, and file edits in advance. These are machine-wide settings of each tool, outside the project: run this on every machine that runs agents headless.
-1. Ask which tools run headless here (Claude Code, Codex, agy).
+## Machine setup (once per machine)
+These are machine-wide settings of each tool, outside the project; run this once on each machine. Never write a path from this file: use the paths on the user's machine.
+- **Auto relay** (interactive): Claude Code and Codex ask once per session for the wait loop and project commands, which is fine; nothing to set up. agy asks for every command and file edit unless allowed, so set it up (below).
+- **Headless** runs cannot ask at all, so every tool they use must allow commit, push, and file edits in advance.
+
+1. Ask which tools run here, and for what (auto relay, headless).
+   For agy, ask which folder holds the user's projects. Recommend the parent of PROJECT (e.g. `~/code` for `~/code/shop`), so later projects there need nothing.
 2. For each, read its current settings and propose the smallest change:
    - **Claude Code**: an allow-list in the project's `.claude/settings.local.json` (`"permissions": {"allow": ["Bash(git:*)", ...]}`), or `--allowedTools` in the user's script.
    - **Codex**: `sandbox_workspace_write.writable_roots` in `~/.codex/config.toml` must include `<project>/.git`, or commits fail in the `workspace-write` sandbox. Change nothing else globally: the script passes `-s workspace-write` itself. If its sandbox (`bwrap`) fails on this machine, say so: Codex cannot run headless here.
-   - **agy**: `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` (or a file passed with `--settings`): `command(git)`, `write_file(<project>)`, and each command the agent chains or reads with (`cd`, `ls`, `cat`, `find`, `head`, `grep`, ...); one unlisted command fails the whole turn.
+   - **agy**: `permissions.allow` in `~/.gemini/antigravity-cli/settings.json`: `command(git)`, `write_file(<projects folder>)`, and the read-only commands agents chain (`command(cd)`, `command(ls)`, `command(cat)`, `command(find)`, `command(head)`, `command(grep)`). Keep the existing entries. Project commands (tests, builds) and the wait loop are approved once per session ("always"). For headless (`agy -p`), also list every command the run needs: one unlisted command fails the whole turn. agy's auto mode needs its terminal sandbox; where it is unavailable (e.g. Ubuntu 24.04 AppArmor restricts user namespaces), auto mode falls back to asking, so use the allow-list.
 3. Show the exact lines and the risk (allowed commands run without asking), and write them only after the user says yes. Don't widen anything beyond what was shown. If you cannot write the file (e.g. your sandbox), give the user the lines and the file path to add them by hand.
-4. Once applied, test with one harmless headless run (e.g. `codex exec "run git status and report"`). If it fails, report the error and the likely fix to the user.
+4. Once applied, test: for headless, one harmless run (e.g. `codex exec "run git status and report"`); for agy auto relay, the user opens agy in PROJECT and asks it to run `git status` and create and delete a scratch file: no prompt should appear. If it fails, report the error and the likely fix to the user.
+5. A later project outside the allowed folder: Step 1 notices it; offer to add its folder.

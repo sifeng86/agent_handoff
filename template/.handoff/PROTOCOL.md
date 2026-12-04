@@ -102,6 +102,8 @@ Agents take turns by themselves: each waits in its own window and wakes when its
 
 **Wait** with this loop. Run it as a background command if your tool wakes you when it ends (Claude Code: `run_in_background`). Otherwise run it in the foreground with `cap` 90 s under the tool's command time limit, and only if that limit is at least 30 min. Never poll with model turns or short sleeps.
 
+Tested (2026-12-04): Codex (VS Code extension) and agy (CLI) waited in the background and woke by themselves in a real relay; Claude Code wakes the same way with `run_in_background`. Approve the wait loop and project commands once per session ("always"). agy also needs its machine setup (INSTALL "Machine setup"), or it asks for every command and edit.
+
 ```bash
 me=<role> cap=7200   # seconds: 2 h in the background; in the foreground, the tool's command time limit minus 90
 end=$((SECONDS+cap)) task=$(grep -m1 '^Task:' .handoff/state.md)   # the task this session works on

@@ -228,3 +228,14 @@ Effect on earlier findings (corrected in rev 7, Neon N1: R3's missed task bounda
 | N3 (P2) | Same-folder roles: `.git` lock on fetch, overlap after push | Accepted in part. Exit 1 runs the loop once more before asking; pushing is the last action of a turn; separate folders are noted as safer. Same-folder use stays allowed (no clones required, user preference). |
 | N4 (P2) | Start on an `in-progress` card waits 6 h; cut-off wording; `Relay-To: user` needs a role; branch check before waiting | Accepted. §3.1 checks before the first wait; `in-progress` for my role asks the user; wording fixed for the cut-off and `Relay-To: user` bullets; §7.1 case. |
 | N5 (P3) | §6 lists §4; header outdated | Accepted. |
+
+## 11. Verification results (2026-12-04, implementation `c43cbea` and later)
+- 7.1 Consistency grep: done; INSTALL "Headless setup" renamed "Machine setup" everywhere.
+- 7.2 Local-only install (Claude, scratch repo): `resume` worked without asking, no pull/push, said once there is no remote; the user's untracked file stayed out of the install commit.
+- 7.3 Loop alone: 13 cases, all expected exits (my turn 0; other role, `in-progress` with my role, `Relay-To: user`, trailing space: wait then 3; `done` then a new task to me between polls 4; parked swap 4; `idle` 4; `done` 4; pause 2; fetch failure 1; no upstream 1; wake during a background wait 0).
+- 7.4/7.5 Real relay on handoff-practice, three rounds:
+  - Round 1: Codex (VS Code) implementer, agy (SG) reviewer. agy woke by itself; the user could type during waits; both asked for permissions.
+  - Round 2: roles swapped. Codex woke by itself, no prompts after the start. agy `--mode auto` was unavailable (no terminal sandbox: Ubuntu 24.04 AppArmor restricts user namespaces) and asked for everything.
+  - Round 3: agy with a machine-wide allow-list (INSTALL "Machine setup"). agy asked twice in the session (the test command and the wait loop, each approved "always"), nothing for edits, new files, or git. Codex woke by itself again.
+  - Result: Codex and agy pass under the user's criterion (a few approvals at session start, none after). Claude Code was not a relay participant; its `run_in_background` wake is used daily in this session.
+  - Note: `command(me=)` does not match the loop (agy matches the whole `me=<role> cap=...` prefix), so the loop is approved once per session instead.
