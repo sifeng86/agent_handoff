@@ -1,8 +1,8 @@
 # Plan: §10 auto relay, full-review fixes, relay-practice adoptions
 
-Date: 2026-11-30. Baseline: `83340d5` (main, not yet pushed). Author: planner (Claude Opus).
-Status: rev 6 (after the Sonnet review of rev 5, §10). Nothing here is implemented.
-Reviews: Sonnet (in-session, once), then Astra (Codex, requested by the user).
+Date: 2026-11-30. Baseline: `83340d5`. Author: planner (Claude Opus).
+Status: rev 7 (after auditor Neon's review of rev 6, §10). Nothing here is implemented.
+Reviews: Sonnet on each rev, then one auditor chosen by the user (Astra on rev 3, Neon on rev 6).
 
 ## 1. Goal
 1. Fix the defects found by the full Sonnet review of `83340d5`.
@@ -53,29 +53,30 @@ The agent waits inside its own interactive session, not as a headless run starte
 - waiting runs in the shell, so it costs no model tokens; only waking and working do;
 - the same session continues, so context and prompt cache carry over (no session bookkeeping);
 - the agent can still ask the user in its window;
-- normal permissions; no headless setup, no extra clone.
+- no session bookkeeping and no extra clone. The tool must still let `git` and the loop run without a click each time (§7.4, Neon N2).
 
 ### 5.2 Start and stop
 - **Start**: open the task first. Then, in the window that should work now, say `接手，自動接力` / `resume, auto relay`; in each other window, `<role>，自動接力` / `auto relay as <role>`.
-- **With a role named**: if it is that role's turn (`Status: handoff`, `Relay-To: <role>`), work now; otherwise wait. This is not a direct takeover (§3) unless the user says so.
-- **One window per role.** Different roles may wait in the same folder.
+- **Before the first wait**: the §3.1 checks (handoff branch, pull). Then, with a role named: if it is that role's turn (`Status: handoff`, `Relay-To: <role>`), work now; if the card is `in-progress` with that role (an interrupted turn, or another window still working), ask the user; otherwise wait. This is not a direct takeover (§3) unless the user says so.
+- **One window per role.** Different roles may wait in the same folder; separate folders or machines are safer. Pushing is the last thing a turn does; then the agent goes straight to the wait.
 - **Needs a remote** with an upstream branch (a local-only install has no relay to wait for).
-- **Ends**: when the task is `idle` or `done`, or when this agent hands off to `user`. After `done`, say `自動接力` again in each window for the next task.
+- **Ends**: when the task is `idle` or `done`, when the card's `Task` line changes (a new or parked task), or when this agent hands off to `user`. Then say `自動接力` again in each window for the next task.
 - **Stop by hand**: the pause file (all waits in that folder), or interrupt the agent in its window.
 - A plain `接手` without `auto relay` works as today: hand off and stop.
 
 ### 5.3 The loop (PROTOCOL §10)
-The current §10 loop, plus a time cap and an exit when the task is not active:
+The current §10 loop, plus a time cap and an exit when this session's task is no longer on the card:
 
 ```bash
-me=<role> cap=7200   # seconds: 2 h in the background; just under the tool's command time limit in the foreground
-end=$((SECONDS+cap))
+me=<role> cap=7200   # seconds: 2 h in the background; in the foreground, the tool's command time limit minus 90
+end=$((SECONDS+cap)) task=$(grep -m1 '^Task:' .handoff/state.md)   # the task this session works on
 while :; do
   [ -f .git/HANDOFF_PAUSE ] && { echo "handoff-wait: paused" >&2; exit 2; }
   git fetch -q || { echo "handoff-wait: fetch failed" >&2; exit 1; }
   s=$(git show '@{u}:.handoff/state.md') || { echo "handoff-wait: no upstream state" >&2; exit 1; }
-  printf '%s\n' "$s" | grep -qx 'Status: handoff' && printf '%s\n' "$s" | grep -qx "Relay-To: $me" && exit 0
   printf '%s\n' "$s" | grep -qxE 'Status: (idle|done)' && exit 4
+  printf '%s\n' "$s" | grep -qxF "$task" || exit 4                  # another task on the card
+  printf '%s\n' "$s" | grep -qx 'Status: handoff' && printf '%s\n' "$s" | grep -qx "Relay-To: $me" && exit 0
   [ "$SECONDS" -ge "$end" ] && exit 3
   sleep 60
 done
@@ -84,14 +85,15 @@ done
 What the agent does with each exit (bullets in §10):
 - **0, your turn**: `git pull --ff-only`, then Session Start again (§3: re-read `state.md`, the artifacts, and `git status`; other roles changed them meanwhile), and work. After your handoff, wait again, unless you handed off to `user`: then tell the user what is needed and stop.
 - **3, time cap**: run the loop again and do nothing else. After about 6 h in total without a turn, stop and tell the user (an agent may have been cut off).
-- **4, task not active** (`idle` or `done`): stop and tell the user.
+- **4, task not active** (`idle`, `done`, or a different `Task` line, e.g. a new or parked task; Neon N1): stop and tell the user. A new task starts in a fresh conversation.
 - **2, paused**: stop and tell the user. Wait again only when the user asks.
-- **1, error**: ask the user (§0).
+- **1, error**: run the loop once more (a fetch can fail on a network blip or a `.git` lock held by another role in the same folder); if it fails again, ask the user (§0).
+- **Any other exit code** (the tool killed or interrupted the command): stop and ask the user.
 
 Other rules (bullets in §10):
-- **`Relay-To: user`**: the user answers in any window, usually with `接手，自動接力` (plus a role if needed). Other windows keep waiting for their roles.
-- **Cut-off agent** (quota): it leaves `Status: in-progress` with its own role in `Relay-To`, so nobody wakes; the 6 h stop tells the user. The user says `接手` in any window to continue that role; §3 step 4 handles its uncommitted work.
-- **Background if the tool can be woken**: run the loop as a background command when the tool wakes the agent when it ends (Claude Code: `run_in_background`); otherwise in the foreground with `cap` just under the tool's command time limit. Never poll with model turns or short sleeps. §10 lists only the tools that passed §7.4.
+- **`Relay-To: user`**: the user answers in the window that handed off (`接手，自動接力`), or names a role in another window that is not already waiting. Other windows keep waiting for their roles.
+- **Cut-off agent** (quota): it leaves `Status: in-progress` (or `handoff` to itself, if cut off before its first checkpoint) with its own role in `Relay-To`, so no other role wakes; the 6 h stop tells the user. The user says `接手` in any window to continue that role; §3 step 4 handles its uncommitted work.
+- **Background if the tool can be woken**: run the loop as a background command when the tool wakes the agent when it ends (Claude Code: `run_in_background`); otherwise in the foreground with `cap` 90 s under the tool's command time limit, so the last `sleep` cannot overrun it. Foreground is allowed only if that limit is at least 30 min (at most about 12 restarts in 6 h); below that the tool is not supported. Never poll with model turns or short sleeps. §10 lists only the tools that passed §7.4, with any permission rule they need.
 - **One active agent holds**: waiting agents only fetch and read; only the woken agent writes. §0 gets one exception: under auto relay, the handoff itself passes the work, so the user need not stop the previous agent.
 - **Pause**: `touch .git/HANDOFF_PAUSE` in each folder where agents wait. It stops waits at their next check, not an agent that is already working (Astra R2): before working by hand, let that agent finish or stop it, and check `git status`.
 - **Exact lines**: the card lines must match exactly; a stray trailing space means no wake, and the 6 h stop reports it.
@@ -100,19 +102,20 @@ Other rules (bullets in §10):
 - PROTOCOL §0: the auto-relay exception (5.3). §2: "starts auto relay" among the task-mode triggers. §3: one line, "`auto relay as <role>` waits for that role's turn; it is not a takeover; see §10."
 - PROTOCOL §10: retitle "Optional: auto relay"; 5.2, the loop, and the bullets above.
 - template/AGENTS.md rule 1: "or starts auto relay" among the task-mode triggers.
-- GUIDE: two rows in "What to say" (`接手，自動接力`; `<role>，自動接力`) and a short "Auto relay" paragraph: open the task first, one window per role, how it ends, how to pause, restart after `done`.
+- GUIDE: two rows in "What to say" (`接手，自動接力`; `<role>，自動接力`) and a short "Auto relay" paragraph: open the task first, one window per role, how it ends, how to pause, restart for the next task.
 - README "How it works": one line pointing to GUIDE.
 
 ### 5.5 Cost
 Waiting is a shell loop: one `git fetch` per minute, no model tokens. Each wake costs one turn plus the work; each restart at the time cap costs one short turn. The session stays the same, so the prompt cache is reused while it lasts.
 
 ## 6. Files to change
-PROTOCOL.md (§0, §2, §3, §4, §5, §6, §10), template/AGENTS.md (rules 1 and 3), GUIDE.md, roles/planner/role.md, INSTALL.md, README.md, root AGENTS.md, examples/jwt-walkthrough (only where the subject convention or §10 appears), and `.agent-state.md`.
+PROTOCOL.md (§0, §2, §3, §5, §6, §10), template/AGENTS.md (rules 1 and 3), GUIDE.md, roles/planner/role.md, INSTALL.md, README.md, root AGENTS.md, examples/jwt-walkthrough (only where the subject convention or §10 appears), and `.agent-state.md`.
 
 ## 7. Verification
 These are planned checks, not results.
 1. **Consistency grep** across PROTOCOL, template/AGENTS.md, GUIDE, README, INSTALL, roles, and the example:
    - statuses and task-mode triggers (§0, §2, rule 1, GUIDE: auto relay);
+   - §5.2/§5.3 against PROTOCOL §3 step 1 (branch check, A7) and step 2 (`Relay-To: user` needs a named role);
    - `docs/handoff` hardcodes;
    - §10 references.
 2. **Local-only install**: run Claude in a scratch folder with no remote.
@@ -122,11 +125,17 @@ These are planned checks, not results.
    - my turn: exit 0;
    - another role's turn, `Status: in-progress` with my role, `Relay-To: user`: keeps waiting;
    - `idle`, `done`: exit 4;
+   - `done` and a new task with `Status: handoff`, `Relay-To: me` pushed between two polls: exit 4, not 0;
+   - the card swapped straight to a parked task (no `idle`/`done`): exit 4;
    - pause file: exit 2;
    - cap reached (a short `cap`): exit 3;
    - fetch failure, no upstream: exit 1;
    - `Relay-To: me ` with a trailing space: no wake.
-4. **Gate per tool: can it wait and be woken in the same session?** For Claude Code, Codex, and agy: start the loop, let the agent's turn end, push a handoff from elsewhere, and check that the agent wakes and continues without input. Also check that the user can still type during a background wait. A tool that fails gets the foreground fallback if that works, else §10 says it is not supported for auto relay, and the user is told.
+4. **Gate per tool** (Claude Code, Codex, agy), recorded as pass/fail; only tools that pass are listed in §10 (Neon N2):
+   - **Full unattended cycle with zero clicks**: start the loop, let the agent's turn end, push a handoff from elsewhere; the agent wakes, pulls, commits, pushes, and re-enters the loop without any approval prompt. Note the permission or sandbox rule each tool needs (e.g. agy's sandbox blocks network for `git fetch`; allow-lists may not match a compound loop) and put it in §10.
+   - **Time limits**: the tool's real background and foreground command limits; a short `cap` exits 3 cleanly before the limit, and the restart works.
+   - **User input**: the user can still type during a background wait.
+   - A tool that fails gets the foreground fallback only under 5.3's 30-min rule; otherwise §10 says it is not supported, and the user is told.
 5. **Real relay** on `sifeng86/handoff-practice`: two agents in auto relay on two machines (Q2), a small task with pipeline `implementer → reviewer → user`. Expected:
    - both wake in turn and hand off with no manual step until `Relay-To: user`;
    - the agent that handed to `user` stops; the other keeps waiting;
@@ -139,7 +148,7 @@ These are planned checks, not results.
 - Q2. Which agents and machines play which role in the practice relay (proposal: local Codex = implementer, SG agy = reviewer)?
 
 ## 9. Risks
-- A tool may not wake the agent from a background command: the foreground fallback costs a short turn per time limit, or the tool is not supported (§7.4 decides).
+- A tool may not wake the agent from a background command, or may prompt for permission each time: the foreground fallback costs a short turn per time limit, or the tool is not supported (§7.4 decides).
 - Windows must stay open. A quota cut-off ends that agent's part; the 6 h stop tells the user, who resumes in another window.
 
 ## 10. Review log
@@ -193,7 +202,7 @@ These are planned checks, not results.
 ### Rev 5 (2026-12-04), user input
 The user found rev 4 too complex and pointed to halogen_simulator, where each agent waits in its own session and the relay runs smoothly. All the complexity came from headless runs (no window): session marks, task identity, headless permissions, "ask" rewritten as `blocked`, dedicated clones, and the stop conditions around them. Part C now keeps the agent in its window and lets it wait in the shell (5.1).
 
-Effect on earlier findings: the watcher-specific findings (Astra R1, R3, R4; most Sonnet rev 2 findings) no longer apply, since there is no headless launch and no session to manage; the woken agent runs §3 itself. Astra R2 stays as the pause wording, and exact-line matching stays.
+Effect on earlier findings (corrected in rev 7, Neon N1: R3's missed task boundary still applies and is handled by the `Task` check in the loop): the watcher-specific findings (Astra R1, R4; most Sonnet rev 2 findings) no longer apply, since there is no headless launch and no session to manage; the woken agent runs §3 itself. Astra R2 stays as the pause wording, and exact-line matching stays.
 
 ### Sonnet (2026-12-04), on rev 5
 | # | Finding | Decision |
@@ -210,3 +219,12 @@ Effect on earlier findings: the watcher-specific findings (Astra R1, R3, R4; mos
 | 10 (P2) | Waking is unverified for Codex and agy | Accepted. §7.4 is a per-tool gate; §10 lists only tools that pass. |
 | 11 (P3) | §7 gaps | Accepted (§7.1, §7.3, §7.5). |
 | 12 (P3) | Cuts | Accepted: cache speculation, Part C-unrelated risks, Q3, and the INSTALL line removed; the Rev 5 log shortened. |
+
+### Auditor Neon (2026-12-04), on rev 6 ([review](2026-12-04-review-neon-plan-rev6.md))
+| # | Finding | Decision |
+|---|---|---|
+| N1 (P1) | Dropping Astra R3 was wrong: `done` → new task between polls, or a parked-card swap, never shows `idle`/`done`, so a session wakes into another task | Accepted. The loop records the `Task` line at start and exits 4 when the card shows another, checked before the my-turn test. One line, no state file. Two §7.3 cases. A smoke run of the loop on a scratch bare repo (rev 7) gave the expected exit for: my turn 0, another task handed to me 4, done 4, idle 4, short cap 3, pause 2, trailing space no wake; the full §7.3 set is still pending. |
+| N2 (P1) | §7.4 misses permission and sandbox prompts, the full cycle, real time limits, `cap` overrun, unknown exit codes, foreground cost | Accepted. §7.4 gates on a zero-click full cycle, real limits, and user input; `cap` is 90 s under the limit; other exit codes stop and ask; foreground only if the limit is at least 30 min. |
+| N3 (P2) | Same-folder roles: `.git` lock on fetch, overlap after push | Accepted in part. Exit 1 runs the loop once more before asking; pushing is the last action of a turn; separate folders are noted as safer. Same-folder use stays allowed (no clones required, user preference). |
+| N4 (P2) | Start on an `in-progress` card waits 6 h; cut-off wording; `Relay-To: user` needs a role; branch check before waiting | Accepted. §3.1 checks before the first wait; `in-progress` for my role asks the user; wording fixed for the cut-off and `Relay-To: user` bullets; §7.1 case. |
+| N5 (P3) | §6 lists §4; header outdated | Accepted. |
