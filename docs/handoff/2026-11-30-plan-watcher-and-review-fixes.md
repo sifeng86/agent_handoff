@@ -1,7 +1,7 @@
 # Plan: §10 auto relay, full-review fixes, relay-practice adoptions
 
 Date: 2026-11-30. Baseline: `83340d5`. Author: planner (Claude Opus).
-Status: rev 7 (after auditor Neon's review of rev 6, §10). Nothing here is implemented.
+Status: rev 8 (§12 added after round 3 of the relay test). Rev 7 is implemented (§11); §12 is not.
 Reviews: Sonnet on each rev, then one auditor chosen by the user (Astra on rev 3, Neon on rev 6).
 
 ## 1. Goal
@@ -239,3 +239,42 @@ Effect on earlier findings (corrected in rev 7, Neon N1: R3's missed task bounda
   - Round 3: agy with a machine-wide allow-list (INSTALL "Machine setup"). agy asked twice in the session (the test command and the wait loop, each approved "always"), nothing for edits, new files, or git. Codex woke by itself again.
   - Result: Codex and agy pass under the user's criterion (a few approvals at session start, none after). Claude Code was not a relay participant; its `run_in_background` wake is used daily in this session.
   - Note: `command(me=)` does not match the loop (agy matches the whole `me=<role> cap=...` prefix), so the loop is approved once per session instead.
+
+## 12. Rev 8: the wait loop becomes `.handoff/wait.sh`
+
+### 12.1 Why
+In round 3, agy asked for permission at every wait, even after "always". A test on SG with `agy -p` and `--settings` (2026-12-04) showed why: agy cannot allow-list a compound command. The inline loop was denied with `command(me=.*)` and with `command(me=)`, while a single command, `sh .handoff-wait.sh reviewer`, ran under `command(sh .handoff-wait.sh)`. Codex and Claude Code also remember "always" more reliably for a single command than for a multi-line script.
+
+### 12.2 Change
+- New template file `template/.handoff/wait.sh`, the §10 loop with the role and the cap as arguments:
+  ```bash
+  #!/usr/bin/env bash
+  # Wait for <role>'s turn on the handoff card (PROTOCOL §10). Run from the repo root:
+  #   bash .handoff/wait.sh <role> [cap-seconds]
+  # Exit: 0 your turn, 1 fetch/upstream error, 2 paused, 3 time cap, 4 task over or another task on the card.
+  me=${1:?usage: bash .handoff/wait.sh <role> [cap-seconds]} cap=${2:-7200}
+  end=$((SECONDS+cap)) task=$(grep -m1 '^Task:' .handoff/state.md)
+  while :; do
+    [ -f .git/HANDOFF_PAUSE ] && { echo "handoff-wait: paused" >&2; exit 2; }
+    git fetch -q || { echo "handoff-wait: fetch failed" >&2; exit 1; }
+    s=$(git show '@{u}:.handoff/state.md') || { echo "handoff-wait: no upstream state" >&2; exit 1; }
+    printf '%s\n' "$s" | grep -qxE 'Status: (idle|done)' && exit 4
+    printf '%s\n' "$s" | grep -qxF "$task" || exit 4
+    printf '%s\n' "$s" | grep -qx 'Status: handoff' && printf '%s\n' "$s" | grep -qx "Relay-To: $me" && exit 0
+    [ "$SECONDS" -ge "$end" ] && exit 3
+    sleep 60
+  done
+  ```
+- PROTOCOL §10: the inline loop is replaced by "run `bash .handoff/wait.sh <role>`; in the foreground add the cap as the second argument". The exit table and the rules stay. One line: agents never edit `wait.sh`; it changes only through a template update.
+- Template-owned files become `PROTOCOL.md`, `GUIDE.md`, and `wait.sh`: root `AGENTS.md`, INSTALL (Step 4.2 copy list, Update), README (by-hand copy and Update).
+- INSTALL "Machine setup", agy: add `command(bash .handoff/wait.sh)`. Claude Code and Codex: approve `bash .handoff/wait.sh` with "always" once per session (or allow-list it).
+- Root `AGENTS.md` project decision, from "Git + Markdown only. No CLI, scripts to install, or other tooling." to "Git + Markdown, plus one template-owned shell file, `.handoff/wait.sh`, copied like PROTOCOL; nothing to install, no other tooling." (user approved, 2026-12-04).
+
+### 12.3 Risk
+An allow-listed `bash .handoff/wait.sh` runs whatever that file contains, without asking. Anyone who can push to the repo could change it. Mitigations: it is template-owned (agents never edit it; updates come only from the template, and the user sees the diff in the Update summary), and the allow rule names this one file. Repos with untrusted pushers should approve it per session instead of allow-listing it.
+
+### 12.4 Verification
+1. `bash -n`; the §7.3 cases rerun against the file (role and cap as arguments; missing role prints usage).
+2. Consistency grep: no inline loop left in PROTOCOL; every "template-owned" list names `wait.sh`.
+3. agy on SG, headless with `--settings` and only `command(bash .handoff/wait.sh)` plus `command(git)`: the wait runs without a prompt.
+4. Round 4 of the real relay (agy implementer, Codex reviewer): the user reports no prompt for any wait after the session start.
