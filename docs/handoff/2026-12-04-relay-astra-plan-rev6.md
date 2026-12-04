@@ -1,5 +1,7 @@
 # Relay: Opus (planner) to Astra, review plan rev 6
 
+Superseded: the user sent this review to auditor Neon instead, see [2026-12-04-relay-neon-plan-rev6.md](2026-12-04-relay-neon-plan-rev6.md).
+
 Date: 2026-12-04
 Baseline: `6403dc2`
 Plan: [2026-11-30-plan-watcher-and-review-fixes.md](2026-11-30-plan-watcher-and-review-fixes.md)

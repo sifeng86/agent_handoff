@@ -4,7 +4,9 @@ This file is for agents developing this repo. It is **not** the template's entry
 
 This repo does not install its own template: progress is tracked with the global `.agent-state.md` rule, not `.handoff/state.md`.
 
-**Handoffs between agents** (e.g. planner to Astra for review, and back) always go through a relay (user, 2026-12-04):
+**Agents** (user, 2026-12-04): planner Opus (Claude Code); auditor Astra, no. 1 (Codex); auditor Neon, no. 2 (Gemini via agy). The user picks the auditor per review.
+
+**Handoffs between agents** (e.g. planner to an auditor for review, and back) always go through a relay (user, 2026-12-04):
 - a relay doc `docs/handoff/YYYY-MM-DD-relay-<to>-<topic>.md`: what changed, what to do, where to write the result, constraints;
 - a commit `docs(<from> -> <to>): <summary>` whose message ends with a `Relay-To: <to>` trailer;
 - the receiver answers the same way. Push right after each commit (user, 2026-12-04), so the other side can pull.
