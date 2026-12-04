@@ -4,6 +4,11 @@ This file is for agents developing this repo. It is **not** the template's entry
 
 This repo does not install its own template: progress is tracked with the global `.agent-state.md` rule, not `.handoff/state.md`.
 
+**Handoffs between agents** (e.g. planner to Astra for review, and back) always go through a relay (user, 2026-12-04):
+- a relay doc `docs/handoff/YYYY-MM-DD-relay-<to>-<topic>.md`: what changed, what to do, where to write the result, constraints;
+- a commit `docs(<from> -> <to>): <summary>` whose message ends with a `Relay-To: <to>` trailer;
+- the receiver answers the same way. Push only when the user agrees.
+
 ## Project decisions
 <!-- Rules that constrain future work. One line each, max 20 lines. Rewrite or delete superseded ones; rationale stays in git history. -->
 - Git + Markdown only. No CLI, scripts to install, or other tooling.
