@@ -1,7 +1,7 @@
 # Plan: parallel task groups
 
 Date: 2026-12-04. Baseline: `2b888b8`. Author: planner (Claude Opus).
-Status: rev 2 (after the Sonnet review, §8). Nothing here is implemented.
+Status: rev 3 (chain of command from the user, §8). Nothing here is implemented.
 Reviews: Sonnet, then one auditor chosen by the user.
 
 ## 1. Goal
@@ -11,7 +11,9 @@ Planners know about the other groups. When a step crosses into another group's a
 
 User decisions (2026-12-04):
 - Each group has its own roles (`<group>-<role>`).
-- **The user decides when to switch**; agents never switch on their own. The only exception is a cross-group question (§3.4), which passes the turn without switching the group.
+- **Chain of command, like a company**: the user is the general manager and the planner of the planners. The user talks to and instructs **only the planners**; every other role belongs to its planner, takes instructions from it, and reports to it. The user may talk to the art planner about design, then go to the SEO planner about a problem: `user -> planner A`, `user -> planner B`.
+- **Crossing groups goes up the chain**: a role that finds a cross-group problem reports to its own planner; planner A then talks with planner B.
+- **The user decides when to switch** (by turning to another group's planner); agents never switch on their own.
 
 ## 2. Out of scope
 - Real parallel runs (two agents working at the same time).
@@ -39,31 +41,31 @@ Groups:
 - Roles are folders named `<group>-<role>` (`art-planner`, `seo-implementer`, ...).
 - Memory: `.handoff/memory.md` stays for all roles; one role's facts go in its role's `memory.md`; facts for one whole group go in its planner's memory or its card's `Decisions`. No new memory files.
 
-### 3.3 Whose turn it is
-- Only the **active card** moves. Its `Relay-To` names the one role that may work. Other cards are frozen until the user switches to them.
+### 3.3 Chain of command and whose turn it is
+- Only the **active card** moves. Its `Relay-To` names the one role that may work. Other cards are frozen until the user turns to their group.
+- **The user talks only to planners.** Other roles take instructions from their own planner and report to it: in parallel mode they never hand off to `user`; questions, decisions, and finished work go to their planner, who takes them to the user. Each group's pipeline ends `... -> <group>-planner -> user`.
+- Auditors belong to their group too: an auditor's report goes to its planner, who brings it to the user.
 - `接手` / `resume` in parallel mode: read the board, then the active card, then §3 as today.
-- The user assigns a role of an inactive group directly: the agent asks the user to switch first (§3.5), so that it never edits a frozen card.
-- `accepted` / `驗收通過` and `cancel` name the group (`驗收通過 art`); if they don't, the agent asks which group.
+- `accepted` / `驗收通過` and `cancel` are said to a planner, so they apply to that planner's group.
 
 ### 3.4 Crossing into another group
-This is an ordinary §6 handoff ("asking is a handoff"), not a new rule:
-1. A role whose step touches another group's scope asks that group's planner before acting: it writes the question in the artifacts folder and hands off **its own (active) card** to `<other>-planner`. `Active` does not change.
-2. The other planner works on that card like any role it is handed: it answers in the question file, adds a `Decisions` line, and hands the card back. It now holds that card's baton, so changing its `Relay-To` is allowed by §6.
-3. Both sides record the outcome. The answering planner also adds one `Decisions` line to **its own card** (and a `Next action` note if its group must do something). It never changes that card's `Status` or `Relay-To`.
-4. A planner that disagrees, or needs its user, hands off to `user`.
-Only in-loop roles ask across groups. Auditors report to the user, as today.
+1. A role whose step touches another group's scope stops and reports to its own planner (an ordinary §6 handoff on its card).
+2. Planner A asks planner B: it writes the question in the artifacts folder and hands off its (active) card to `<B>-planner`. `Active` does not change.
+3. Planner B works on that card like any role it is handed: it answers in the question file, adds a `Decisions` line, and hands the card back to planner A (it holds that card's baton, so §6 allows it). It also adds one `Decisions` line to **its own card** (and a `Next action` note if its group must do something), without changing that card's `Status` or `Relay-To`. Both sides now have the outcome on record.
+4. If the planners disagree, or the answer needs the user, the planner hands off to `user`.
 
 ### 3.5 Switching groups
-- The user says `換 seo` / `switch to seo` to any agent. Before switching, the working agent (if any) checkpoints and stops; the user stops it as today (§0).
-- The switching agent checks first, and asks the user instead of switching if:
+- Talking with another planner in conversation mode (questions, discussion) writes nothing, so no switch is needed.
+- The switch happens when the user gives work to a planner of an inactive group (task mode: "seo-planner, ..."). Before switching, the working agent (if any) checkpoints and stops; the user stops it as today (§0).
+- The planner checks first, and asks the user instead of switching if:
   - `git status` is not clean (uncommitted work of the current group);
   - the active card is handed to a role of another group (a pending cross-group question, which would be stranded).
-- Then it sets `Active: seo`, commits, pushes, and stops. It does no other work. It tells the user what the new active card is waiting for (e.g. `Relay-To: user`).
-- A card left `in-progress` stays that way. When the user switches back, they say `接手` to continue that role (§3 step 4 handles leftovers).
+- Then it sets `Active: <its group>`, commits, pushes, and takes over its own card (§3, the user assigns you directly). It tells the user what its card was waiting for.
+- A card left `in-progress` stays that way. When the user turns back to that group's planner, the planner continues it (§3 step 4 handles leftovers).
 - Under auto relay, waiting agents of the inactive group keep waiting.
 
 ### 3.6 Opening and closing a group
-- **A new task while one is unfinished** gets a third choice next to park and defer: **a parallel group**. After the user approves (with the group names, planners, and scopes), the agent moves the current card to `.handoff/cards/<group>.md`, writes the board, creates the new card and its roles, commits, and pushes. `Active` stays on the current group.
+- **A new task while one is unfinished** gets a third choice next to park and defer: **a parallel group**. After the user approves (with the group names, planners, and scopes; each group has a planner), the agent moves the current card to `.handoff/cards/<group>.md`, writes the board, creates the new card and its roles, commits, and pushes. `Active` stays on the current group.
 - Accepting a group's task sets its card to `done`; the user may then remove its line from the board. With one group left, the board stays.
 
 ### 3.7 Auto relay (`wait.sh`)
@@ -77,9 +79,10 @@ Without a board, it behaves exactly as today.
 ## 4. Doc changes
 - PROTOCOL: new §11 "Parallel task groups" (3.2–3.6 in short). §3 step 2 points to §11 for the board; §3 "A new task while one is unfinished" lists the third choice; §10 one line on the board (3.7).
 - `wait.sh`: board support (3.7).
-- planner `role.md`: "In parallel mode, read the board first. Before planning work that touches another group's scope, ask that group's planner (§11)."
+- planner `role.md`: "In parallel mode, read the board first. You report to the user; your group's roles report to you. Before planning work that touches another group's scope, ask that group's planner (§11)."
+- the other default roles' `role.md` (implementer, reviewer, auditor): one line each, "In parallel mode, report to your group's planner, never to the user (§11)."
 - template/AGENTS.md rule 2: "One active agent at a time, also with parallel task groups (§11)."
-- GUIDE: a "Parallel tasks" section: how to open a second group, `換 <group>`, `驗收通過 <group>`, and what a cross-group question looks like.
+- GUIDE: a "Parallel tasks" section: you talk only to the planners; how to open a second group; turning to another planner switches the group; accepting through the planner; what a cross-group question looks like.
 - README: one line in "How it works". INSTALL: no change.
 - Root AGENTS.md: replace the deferred-parallel note (in `.agent-state.md` decisions) with a project decision: "Parallel task groups: one board, one active card, the user switches."
 
@@ -94,9 +97,10 @@ Without a board, it behaves exactly as today.
 2. Walkthrough on handoff-practice with agents:
    - open a second group from a running task (the agent asks, then writes the board and moves the card);
    - one cross-group question answered and recorded on both cards;
-   - `換 <group>` refused while that question is pending, then accepted after it is answered;
+   - giving work to the other planner is refused while that question is pending, then switches after it is answered;
+   - an implementer with a question hands off to its planner, not to `user`;
    - `接手` in parallel mode picks the active card.
-3. One short auto relay round with two groups: after `換 <group>`, only that group's agents wake.
+3. One short auto relay round with two groups: after the user gives work to the other planner, only that group's agents wake.
 4. Consistency grep: board terms (`Active`, `cards/`), §11 references, the one-active-agent wording.
 
 ## 6. Risks
@@ -121,3 +125,6 @@ None. (Auditors: they follow the existing rules; see 3.4.)
 | 8 (P2) | Memory placement | Accepted: one sentence, no new files (3.2). |
 | 9 (P3) | Wording vs §0, §6, "never stop without pushing" | Accepted. |
 | 10 (P3) | Cuts | Partly. Q1 dropped and wait.sh change kept small. Kept: scope (the only way planners see boundaries), the third choice (it is where a second group starts), and one short auto relay round (waking across a switch is the main risk). |
+
+### Rev 3 (2026-12-04), user input
+The user is the general manager: they talk only to planners; every other role reports to its planner; cross-group problems go up to the planner, and planner talks to planner. Changes: 3.3 (chain of command; other roles never hand off to `user` in parallel mode; auditors report to their planner), 3.4 (crossing goes through the planner), 3.5 (no separate switch command: giving work to another group's planner switches; discussion alone does not), and the matching doc and verification lines.
