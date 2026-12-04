@@ -1,7 +1,7 @@
 # Plan: §10 auto relay, full-review fixes, relay-practice adoptions
 
 Date: 2026-11-30. Baseline: `83340d5`. Author: planner (Claude Opus).
-Status: rev 8 (§12 added after round 3 of the relay test). Rev 7 is implemented (§11); §12 is not.
+Status: rev 8, implemented (§11, §13).
 Reviews: Sonnet on each rev, then one auditor chosen by the user (Astra on rev 3, Neon on rev 6).
 
 ## 1. Goal
@@ -304,3 +304,9 @@ Once approved, `wait.sh` runs without asking, so a change to it that arrives in 
 | N2 (P2) | A chained or redirected call no longer matches the allow rule | Accepted: §10 says one command from the repo root, no chaining or redirection. |
 | N3 (P2) | Non-numeric cap exits 3; `Relay-To` matched as a regex | Accepted: cap must be a positive integer (else 64); `grep -qxF` for `Relay-To`. |
 | N4 (P3) | INSTALL test and Update miss `wait.sh`; machine-wide rule; sandbox caveat | Accepted (12.2, 12.3, 12.4). |
+
+## 13. Rev 8 verification (2026-12-04, `0e2bafe`)
+- Script: 15 cases as expected, including Neon's (non-git folder 64, `Relay-To` with `.` matched literally, bad or zero cap 64), no role 64, missing card 64, card without `Task` 64, subdirectory 0.
+- agy headless on SG with only `command(bash .handoff/wait.sh)` allowed: ran without a prompt (exit 3 at a 5 s cap, as expected).
+- Round 4 of the real relay (agy implementer with the machine allow-list incl. `wait.sh`, Codex reviewer): agy logged 0 permission prompts in the whole session; Codex woke by itself. Implementer ~2 min, reviewer ~1 min.
+- agy also stores "always" for a single command in `settings.json` (`command(python3 -m unittest -q)` from round 3), so it carries over to later sessions.
