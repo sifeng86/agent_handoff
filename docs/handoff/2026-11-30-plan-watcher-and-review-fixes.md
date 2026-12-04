@@ -1,13 +1,13 @@
-# Plan: §10 watcher, full-review fixes, relay-practice adoptions
+# Plan: §10 auto relay, full-review fixes, relay-practice adoptions
 
 Date: 2026-11-30. Baseline: `83340d5` (main, not yet pushed). Author: planner (Claude Opus).
-Status: rev 4 (after the Astra review of rev 3, §10). Nothing here is implemented.
+Status: rev 5 (Part C rewritten after user input, §10). Nothing here is implemented.
 Reviews: Sonnet (in-session, once), then Astra (Codex, requested by the user).
 
 ## 1. Goal
 1. Fix the defects found by the full Sonnet review of `83340d5`.
 2. Adopt two practices from the user's working relay rules (lucky-six-numbers-generator, halogen_simulator).
-3. Extend PROTOCOL §10 with a **watcher**: a plain shell loop that waits for a role's turn, then wakes that role's headless agent session, continuing it by default. Waiting costs zero model tokens, and it works with Claude Code, Codex, and agy. The current in-session wait stays as option A.
+3. Turn PROTOCOL §10 into **auto relay**: each agent stays in its own window; after handing off, it runs a shell loop that waits on git and wakes it when its role's turn comes, in the same session. This is how the user's halogen_simulator relay works.
 
 The main use is automation, not long tasks: relays often come back within 10–15 minutes, and the user should not have to switch windows to wake each agent.
 
@@ -44,151 +44,95 @@ Rejected from the review: A6 (claim the turn by pushing `in-progress` at session
 
 Not adopted: trailer-based turn signaling (`state.md` already decides the turn, and it needs no cursor); split CLAUDE.md/AGENTS.md per provider (roles live in `roles/`); round counters (§6 already sends a repeated issue to `user`); project-specific production rules (they belong in each project's `AGENTS.md`).
 
-## 5. Part C: the watcher (replaces §10)
+## 5. Part C: auto relay (replaces §10)
 
 ### 5.1 Why
-The current §10 needs an agent that can run a background command and be woken by it, and that holds only for Claude Code. A foreground wait costs a model turn every time the tool kills the command (Claude caps foreground commands at 10 minutes; the caps for Codex and agy are untested). A shell watcher keeps the model out of the wait entirely and works for every tool.
+Each relay currently needs the user to open or switch to the next agent's window and say `接手`. With auto relay, the user opens one window per participating agent once, and the agents take turns by themselves until the task needs the user.
 
-§10 then offers two options:
-- **A. Wait inside your session** (current loop). Best when you want to watch the agent's window and the tool can run it in the background (Claude Code).
-- **B. Watcher** (new). Best for hands-off relays across tools and machines.
+The agent waits inside its own interactive session, not as a headless run started by a script (rev 1–4). That keeps everything an interactive agent already has:
+- waiting runs in the shell, so it costs no model tokens; only waking and working do;
+- the same session continues, so context and prompt cache carry over (no session bookkeeping);
+- the agent can still ask the user in its window;
+- normal permissions; no headless setup, no extra clone.
 
-### 5.2 Design
-One watcher per clone, and that clone is dedicated: no other role's watcher, and nobody runs an agent in it by hand. The watcher continues the last session in that directory, so a shared clone would continue the wrong session. The user runs it in `tmux`, `nohup`, or a systemd user unit, and copies the snippet from PROTOCOL §10. Nothing is installed. It needs a remote with an upstream branch.
+### 5.2 Start and stop
+- **Start**: the user adds `auto relay` / `自動接力` to a resume or a role: `接手，自動接力`, or `auto relay as reviewer` / `reviewer，自動接力`. With a role named, the agent waits as that role; this alone does not take the baton (unlike a direct assignment, §3).
+- **When it waits**: after its own handoff, or at once if it is not its turn. Never while it holds the baton.
+- **Ends** when the task is `done`, the pause file appears, or the user says stop. A plain `接手` without `auto relay` works as today: hand off and stop.
+
+### 5.3 The loop (PROTOCOL §10)
+The current §10 loop, plus a time cap and a `done` exit:
 
 ```bash
-# .handoff watcher: wake <role>'s headless agent when it is its turn. Run from the clone's root.
-me=<role>                                            # e.g. implementer
-mark=.git/HANDOFF_SESSION                            # the Task line of the session this clone continues
-prompt="resume: new turn. Run PROTOCOL §3 again from the current files."
-fresh() { codex exec -s workspace-write "$prompt"; }                # per tool: see 5.3
-cont()  { codex exec -s workspace-write resume --last "$prompt"; }
-stop() { echo "watcher: $2" >&2; exit "$1"; }
-paused() { [ ! -f .git/HANDOFF_PAUSE ] || stop 2 "paused"; }
-card() { git fetch -q && git show '@{u}:.handoff/state.md'; }   # upstream card
-myturn() { printf '%s\n' "$1" | grep -qx 'Status: handoff' && printf '%s\n' "$1" | grep -qx "Relay-To: $me"; }
-synced() { [ -z "$(git status --porcelain)" ] && [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}')" ]; }
+me=<role> end=$((SECONDS+7200))   # 2 h in the background; just under the tool's command time limit in the foreground
 while :; do
-  paused
-  s=$(card) || stop 1 "fetch or upstream card failed"
-  myturn "$s" || { sleep 60; continue; }
-  git pull -q --ff-only || stop 1 "pull failed; resume by hand"
-  synced || stop 1 "uncommitted, untracked, or unpushed work in this clone; resume by hand"
-  myturn "$(cat .handoff/state.md)" || continue      # turn changed between fetch and pull
-  task=$(grep -m1 '^Task:' .handoff/state.md)
-  paused
-  before=$(git rev-parse HEAD)
-  if [ "$(cat "$mark" 2>/dev/null)" = "$task" ]; then cont; else fresh; fi || stop 3 "the run failed; resume by hand"
-  git fetch -q || stop 1 "fetch failed after the run"
-  [ "$(git rev-parse '@{u}')" != "$before" ] || stop 3 "the run pushed nothing; resume by hand"
-  printf '%s\n' "$task" > "$mark"
-  s=$(git show '@{u}:.handoff/state.md') || stop 1 "upstream card unreadable after the run"
-  if printf '%s\n' "$s" | grep -qx "Relay-To: $me" && ! printf '%s\n' "$s" | grep -qx 'Status: handoff'; then
-    stop 3 "$me still holds the turn (cut off?); resume by hand"
-  fi
+  [ -f .git/HANDOFF_PAUSE ] && { echo "handoff-wait: paused" >&2; exit 2; }
+  git fetch -q || { echo "handoff-wait: fetch failed" >&2; exit 1; }
+  s=$(git show '@{u}:.handoff/state.md') || { echo "handoff-wait: no upstream state" >&2; exit 1; }
+  printf '%s\n' "$s" | grep -qx 'Status: handoff' && printf '%s\n' "$s" | grep -qx "Relay-To: $me" && exit 0
+  printf '%s\n' "$s" | grep -qx 'Status: done' && exit 4
+  [ "$SECONDS" -ge "$end" ] && exit 3
+  sleep 60
 done
 ```
 
-Behavior (written as bullets in §10):
-- **Wakes** only when the upstream card has the exact lines `Status: handoff` and `Relay-To: <me>`. It checks again after the pull, so a turn that changed meanwhile is skipped.
-- **Clean clone before every launch** (Astra R1): after the pull, the clone must have no uncommitted, staged, or untracked files, and `HEAD` must equal the upstream. `git pull --ff-only` alone accepts a non-conflicting dirty tree and a local-ahead branch, so leftovers of a cut-off run would reach the next agent. Anything else stops with exit 1.
-- **Prompt**: it names no role (the role comes from the card; "you are <role>" would count as a direct user assignment, §3), and it makes a continued session redo §3 from the current files instead of trusting its old picture of the card.
-- **Self-handoff works**: if the run pushes `Status: handoff`, `Relay-To: <me>` (e.g. two adjacent items for one role), the loop starts the next run, continuing the same session.
-- **Stops**:
-  - exit 1: fetch, upstream, or pull error, or the clone is not clean and in sync. Resume by hand.
-  - exit 2: the pause file, checked every loop and again right before the run.
-  - exit 3: the run exited with an error, pushed nothing, or left `<me>` holding the turn without a handoff (quota cut-off, failure). No automatic retry: this avoids endless re-launches and double runs.
-- **Headless cannot ask**: one §10 line. "In a headless run, wherever the protocol says ask the user, set `Status: blocked`, `Relay-To: user`, write the question in `Next action`, then commit and push." This is the same as §6 "asking is a handoff".
-- **Pause stops future launches, not a running agent** (Astra R2). Before working by hand or assigning a role yourself: `touch .git/HANDOFF_PAUSE` in each watcher clone, then wait until each watcher has exited with `watcher: paused`. The pause is checked only between runs, so the exit means no run is active in that clone. If you killed a run instead, check `git status` and `git log @{u}..` in that clone and commit or push its partial work (or let the next session do it, §3.4) before restarting the watcher; the clean-clone check refuses to launch until then. Afterwards, remove the file and restart the watcher. GUIDE says the same.
-- **Waiting** costs no model tokens: one `git fetch` per minute.
-- **Session** (Astra R3, R4): the mark `.git/HANDOFF_SESSION` holds the card's `Task` line from the last run that pushed. A run continues the session only if the current `Task` line equals the mark; otherwise it starts fresh. So a new task starts fresh even if the watcher never saw the old task end (both transitions between two polls, or the watcher was stopped meanwhile). There is no fallback from a failed continuation to a fresh run, because a failed run may have edited or committed locally, and the CLIs give no reliable "session not found" signal. If the session is gone (e.g. after an account switch), the run fails with exit 3: `rm .git/HANDOFF_SESSION` and restart (5.5).
-- **`Task` stays fixed for the life of a task**: PROTOCOL §4 says so in the `Task` field ("one line, set when the task opens and different from the previous task's; don't reword it later"), because the watcher tells tasks apart by it. If an agent rewords it anyway, the next run merely starts fresh.
-- **Optional**: `timeout 4h` around the run command, so a hung agent cannot block the watcher forever.
+What the agent does with each exit (bullets in §10):
+- **0, your turn**: `git pull --ff-only`, then Session Start again (§3: re-read `state.md`, the artifacts, and `git status`; other roles changed them meanwhile), and work. After your handoff, wait again.
+- **3, time cap**: run the loop again and do nothing else.
+- **4, task done**: stop and tell the user.
+- **2, paused**: stop and tell the user. Wait again only when the user asks.
+- **1, error**: ask the user (§0).
 
-### 5.3 Prerequisites
-- Headless permissions for that tool on that machine (INSTALL "Headless setup"). Without them the run is denied at its first command and the watcher exits 3.
-- Run commands per tool, listed in §10 (fresh / continue):
-  - Claude Code: `claude -p "resume"` / `claude -p --continue "resume"`, with an allow-list (`--allowedTools` or the clone's `.claude/settings.local.json`).
-  - Codex: `codex exec -s workspace-write "resume"` / `codex exec -s workspace-write resume --last "resume"`; `writable_roots` must include the clone's `.git`.
-  - agy: `agy --settings <file> -p "resume"` / `agy -c --settings <file> -p "resume"` (the prompt flag goes last).
-  - `fresh()` and `cont()` are the only per-tool lines in the script; §10 lists these pairs. The exact flags are verified in §7.4 before they go into §10.
+Other rules (bullets in §10):
+- **`Relay-To: user`**: the agent that handed off tells the user in its window what is needed, then keeps waiting. The user answers in any window; the role the user tells continues.
+- **Background if the tool can be woken**: run the loop as a background command when the tool wakes the agent when it ends (Claude Code: `run_in_background`). Otherwise run it in the foreground with `end` just under the tool's command time limit. Never poll with model turns or short sleeps.
+- **One active agent holds**: waiting agents only fetch and read; only the woken agent writes. Several agents may wait in the same folder.
+- **Pause**: `touch .git/HANDOFF_PAUSE` in each folder where agents wait. It stops waits at their next check, not an agent that is already working (Astra R2): before working by hand, let that agent finish or stop it, and check `git status`.
+- **Exact lines**: the card lines must match exactly (no trailing spaces).
 
 ### 5.4 Doc changes
-- PROTOCOL §4 `Task`: "one line, set when the task opens and different from the previous task's; don't reword it later."
-- PROTOCOL §10: retitle it "Optional: automatic relay". Keep the current loop as option A. Add the watcher (§5.2, its bullets, and 5.5's choice rule) as option B.
-- GUIDE: an "Unattended relay" paragraph covering what the watcher does, the dedicated clone, and how to start, pause, and stop it.
-- README "How it works" and INSTALL "Headless setup": one pointer each to GUIDE / §10.
+- PROTOCOL §10: retitle "Optional: auto relay"; the start phrases, the loop, and the bullets above. §3: one line, "`auto relay as <role>` does not take the baton; see §10."
+- template/AGENTS.md rule 1: "or starts auto relay" among the task-mode triggers.
+- GUIDE: two rows in "What to say" (`接手，自動接力`; `auto relay as <role>`) and a short "Auto relay" paragraph: one window per agent, how it ends, how to pause.
+- README "How it works": one line pointing to GUIDE.
+- INSTALL: no change for Part C. "Headless setup" stays for users who script agents themselves.
 
-### 5.5 Continue the session, or start fresh?
-Cache facts, checked on 2026-11-30:
-| Provider | Cache lifetime | Source |
-|---|---|---|
-| Codex signed in with ChatGPT | Reportedly **no expiry** since 2026-10-20 | A Codex lead's post, cited in senpi issue #6290; no API doc |
-| OpenAI API, GPT-5.6+ | 30 min default, 12 h max | OpenAI prompt-caching docs |
-| OpenAI API, older models | `in_memory` 5–10 min (≤1 h); `24h` ≤24 h | OpenAI prompt-caching docs |
-| Claude | 5 min default, 1 h option; Claude Code uses 1 h | Anthropic prompt-caching docs |
-| Gemini / agy | Implicit caching, no guaranteed lifetime (Vertex: ≤24 h, often evicted earlier); nothing found for agy | Gemini / Vertex docs |
-
-Cached input costs 0.05–0.1× the normal rate.
-
-Confidence: the Codex "no expiry" claim is unverified (a third-party issue quoting a post). That `claude -p` gets the 1 h TTL is also unverified (§7.4).
-
-Rule (in §10, one line each):
-- **Always continue** the session within a task. Relays are usually short (10–15 min), so the cache is likely warm. Even when it is cold, a continued session costs about the same as a fresh one, which also has to re-read the files.
-- **Fresh** starts are automatic for the first run in a clone and whenever the card's `Task` line differs from the mark (a new task). After switching the account on that machine, delete the mark yourself; otherwise the continuation fails and the watcher stops (exit 3).
-- The continued session still redoes §3 (prompt), because other roles changed the files meanwhile.
-- Subscription quotas may weigh cached tokens differently, and no doc says how; §7.5 measures it.
+### 5.5 Cost
+Waiting is a shell loop: one `git fetch` per minute, no model tokens. Each wake costs one turn plus the work. A background wait that hits the 2 h cap costs one short turn to restart; a foreground wait does so at each tool time limit. The session stays the same, so the prompt cache is reused while it lasts (Claude Code: 1 h; Codex with ChatGPT sign-in: reportedly no expiry, unverified; agy: unknown).
 
 ## 6. Files to change
-PROTOCOL.md (§2, §3, §4 incl. `Task`, §5, §6, §10), template/AGENTS.md (rule 3), GUIDE.md, roles/planner/role.md, INSTALL.md, README.md, root AGENTS.md, examples/jwt-walkthrough (only where the subject convention or §10 appears), and `.agent-state.md`.
+PROTOCOL.md (§2, §3, §4, §5, §6, §10), template/AGENTS.md (rules 1 and 3), GUIDE.md, roles/planner/role.md, INSTALL.md, README.md, root AGENTS.md, examples/jwt-walkthrough (only where the subject convention or §10 appears), and `.agent-state.md`.
 
 ## 7. Verification
+These are planned checks, not results.
 1. **Consistency grep** across PROTOCOL, template/AGENTS.md, GUIDE, README, INSTALL, roles, and the example:
-   - statuses and task-mode triggers;
+   - statuses and task-mode triggers (including auto relay);
    - `docs/handoff` hardcodes;
    - §10 references.
 2. **Local-only install**: run Claude in a scratch folder with no remote.
    - After the install, `git status` shows no stray tracked or untracked files (A5).
    - In a new session, `resume` skips pull and push without asking.
-3. **Watcher with a fake `run`** (no model): a bare local remote and scripted `fresh()`/`cont()` functions that edit the card, commit, push, or fail as each case needs; each records which one ran. These are planned cases, not results.
-   - Turn and loop:
-     - normal handoff to another role: the loop continues;
-     - self-handoff in the same task: a second run starts and takes `cont`;
-     - `Relay-To` changed between fetch and pull: no run;
-     - no upstream: exit 1.
-   - Clean clone (R1), each must prevent the launch with exit 1: a modified tracked file, a staged change, an untracked file, a local commit ahead of upstream. The clean fast-forward case still launches.
-   - Pause (R2): the pause file present while it is my turn: exit 2, no run. Created while a fake run is active (the fake run sleeps): the run finishes, no later run starts, and the watcher exits 2.
-   - Session identity (R3):
-     - first run in a clone: `fresh`; the mark is written only after a run that pushed; a first run that fails leaves no mark;
-     - task A done and task B handed to me between two polls: `fresh`;
-     - watcher stopped, task changed, watcher restarted: `fresh`;
-     - a mark deleted by the user: `fresh`.
-   - Failures (R4), none may launch `fresh`:
-     - `cont` exits non-zero after editing a file: exit 3, and the next start stops at the clean-clone check;
-     - `cont` exits non-zero after a local commit: exit 3, same;
-     - the run succeeds but the fetch after it fails: exit 1;
-     - a run that exits 0 but pushes nothing: exit 3;
-     - a run that pushes `Status: in-progress` and keeps `Relay-To: me`: exit 3.
-4. **Real relay** on the practice repo. First check each tool's fresh and continue commands headless:
-   - Codex: does `-s workspace-write` before `resume` still apply on resume? Is the positional after `--last` read as the prompt, not a session id?
-   - `claude -p --continue` and `agy -c`: are they scoped to the current directory?
-   - `claude -p`: which cache TTL does it get (usage report)?
-
-   Then run it (`sifeng86/handoff-practice`): a small task with pipeline `implementer → reviewer → user`.
-   - Two watchers in dedicated clones: implementer on one machine and tool, reviewer on another (see Q2).
-   - Expected: each wakes in turn, commits, pushes, and hands off. Both idle at `Relay-To: user`, with no manual steps.
-5. **Continue vs fresh, measured**: in the same practice relay, run the reviewer round twice, once continuing the session and once fresh, about 10–15 min after the previous turn. Record the token or usage reports from each tool (Codex usage line, Claude `/cost` or JSON usage, agy if shown).
+3. **The loop alone** (no model), with a bare local remote and scripted pushes to the card:
+   - my turn: exit 0;
+   - another role's turn, or `idle`: keeps waiting;
+   - `Status: done`: exit 4;
+   - pause file: exit 2;
+   - cap reached (a short `end`): exit 3;
+   - fetch failure, no upstream: exit 1.
+4. **Can each tool wait and be woken in the same session?** Claude Code (`run_in_background`), Codex, agy: start the loop, push a handoff from elsewhere, and check that the agent wakes and continues without input. For a tool that cannot, check the foreground fallback and note its time limit in §10.
+5. **Real relay** on `sifeng86/handoff-practice`: two agents in auto relay on two machines (Q2), a small task with pipeline `implementer → reviewer → user`. Expected: both wake in turn and hand off with no manual step until `Relay-To: user`; after `驗收通過`, both stop (exit 4). Record the usage each tool reports per wake.
 6. **Snippet checks**: `bash -n`, plus `shellcheck` if available.
 
 ## 8. Open questions for the user
 - Q1. Support parallel task groups (several cards)? Deferred; it changes the one-active-agent decision.
-- Q2. Which machine and tool run which role's watcher in the practice test (proposal: local Codex = implementer, SG agy = reviewer)?
-- Q3. Turn notifications (e.g. a push notification when `Relay-To: user`): cut from this plan to keep §10 short. Add later if wanted.
+- Q2. Which agents and machines play which role in the practice relay (proposal: local Codex = implementer, SG agy = reviewer)?
+- Q3. Turn notifications (e.g. a push notification when `Relay-To: user`): cut to keep §10 short. Add later if wanted.
 
 ## 9. Risks
-- Headless runs act without asking: limited by the allow-lists in Headless setup and by `Next action`. A run that hits a user decision hands off to `user` and stops.
-- Quota exhaustion during a run is handled by exit 3. The user resumes by hand.
-- Codex `bwrap` fails on the Oracle hosts, so Codex watchers run only where the sandbox works (README note).
+- A tool may not wake the agent from a background command: the foreground fallback costs a short turn per time limit (§7.4 finds out).
+- Windows must stay open. A quota cut-off ends that agent's part; the user resumes in another agent as today.
+- Long relays grow the session; tools compact it, and §3 on each wake re-reads the files, so compaction loses nothing the card does not hold.
+- Codex `bwrap` fails on the Oracle hosts, so Codex runs only where its sandbox works (README note).
 
 ## 10. Review log
 ### Sonnet (2026-11-30), on the draft
@@ -237,3 +181,8 @@ PROTOCOL.md (§2, §3, §4 incl. `Task`, §5, §6, §10), template/AGENTS.md (ru
 | R2 (P1) | The pause file does not stop a running agent, so "pause, then work by hand" can break §0 | Accepted. Pause is described as stopping future launches; the user waits until the watcher has exited `paused`, which only happens between runs. A killed run is recovered by hand first; the clean-clone check enforces it. No claim machinery. |
 | R3 (P2) | Clearing the mark at `idle`/`done` misses a task boundary that passes between polls or while the watcher is stopped | Accepted. The mark holds the card's `Task` line; continue only if it matches. PROTOCOL §4 keeps `Task` fixed for a task's life. No cursor or transition table: the identity is a field the card already has. The `idle`/`done` removal is dropped as redundant. |
 | R4 (P2) | A failed `cont` (or a failed fetch) falls back to `fresh` without knowing it is safe | Accepted. No automatic fallback at all: the CLIs give no reliable "session missing" signal. Any non-zero run, empty push, or fetch failure stops (exit 3 or 1). A lost session after an account switch needs `rm .git/HANDOFF_SESSION`. |
+
+### Rev 5 (2026-12-04), user input
+The user found rev 4 too complex and pointed to halogen_simulator, where each agent waits in its own session and the relay runs smoothly. All the complexity came from headless runs (no window): session marks, task identity, headless permissions, "ask" rewritten as `blocked`, dedicated clones, and the stop conditions around them. Part C now keeps the agent in its window and lets it wait in the shell (5.1).
+
+Effect on earlier findings: Astra R1 (clean clone before a headless launch), R3 and R4 (session reuse) and Sonnet's rev 2 findings 1, 2, 6, 10 no longer apply: there is no headless launch and no session to manage, and the woken agent runs §3 (including `git status`) with the user able to answer. Astra R2 is kept as the pause wording (5.3). Exact-line matching is kept. The headless-cannot-ask rule is dropped, because the agent can ask in its window.
