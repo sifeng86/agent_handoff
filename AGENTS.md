@@ -13,7 +13,7 @@ This repo does not install its own template: progress is tracked with the global
 
 ## Project decisions
 <!-- Rules that constrain future work. One line each, max 20 lines. Rewrite or delete superseded ones; rationale stays in git history. -->
-- Git + Markdown only. No CLI, scripts to install, or other tooling.
+- Git + Markdown, plus one template-owned shell file, `.handoff/wait.sh`, copied like PROTOCOL. Nothing to install, no other tooling.
 - One active agent at a time (plus its own subagents). Don't add machinery to guard against concurrent agents.
 - Ask, don't guess: conflicts, ambiguity, and uncertainty go to the responsible role, else the user. The user may hand the baton to any role at any time.
 - `state.md` is the single source of truth: `Relay-To` says whose turn it is, `Pipeline` is an advisory checklist. Commit trailers are logs only. No cursors or transition tables: agents judge where to hand off.
@@ -22,7 +22,7 @@ This repo does not install its own template: progress is tracked with the global
 - Provider-native memory never holds project content; repo memory files only.
 - Conversation mode writes nothing. Only task mode (role assigned, or resume) updates handoff files.
 - One-off (report-only) roles never touch `state.md`.
-- In an installed project, only `.handoff/PROTOCOL.md` and `.handoff/GUIDE.md` are template-owned. Install must never overwrite existing files.
+- In an installed project, only `.handoff/PROTOCOL.md`, `.handoff/GUIDE.md`, and `.handoff/wait.sh` are template-owned. Install must never overwrite existing files.
 - Agent-facing files are in English; explanations to the user are in Traditional Chinese.
 - When PROTOCOL, a role, or the template entry files change, update `README.md`, `INSTALL.md`, `template/.handoff/GUIDE.md`, and `examples/jwt-walkthrough/` so they do not contradict it.
 - `default_instruction/` is the user's local copy of global instructions. Not part of this project; never commit it.

@@ -60,12 +60,12 @@ Optional: if your agent tool can turn off its automatic memory, consider doing s
 
 ### Update an installed project
 
-With an agent: "Update agent handoff in this project, following `<path-or-URL>/INSTALL.md`." It replaces `PROTOCOL.md` and `GUIDE.md` and asks about each other difference.
+With an agent: "Update agent handoff in this project, following `<path-or-URL>/INSTALL.md`." It replaces `PROTOCOL.md`, `GUIDE.md`, and `wait.sh` and asks about each other difference.
 
-By hand: only `PROTOCOL.md` and `GUIDE.md` are template-owned; everything else in `.handoff/` belongs to the project.
+By hand: only `PROTOCOL.md`, `GUIDE.md`, and `wait.sh` are template-owned; everything else in `.handoff/` belongs to the project.
 
 ```bash
-cp template/.handoff/PROTOCOL.md template/.handoff/GUIDE.md "$P/.handoff/"
+cp template/.handoff/PROTOCOL.md template/.handoff/GUIDE.md template/.handoff/wait.sh "$P/.handoff/"
 diff -ru template/.handoff/roles "$P/.handoff/roles"   # merge role changes by hand
 diff template/.handoff/state.md "$P/.handoff/state.md"  # add or remove fields by hand
 diff <(sed -n '/handoff:begin/,/handoff:end/p' template/AGENTS.md) <(sed -n '/handoff:begin/,/handoff:end/p' "$P/AGENTS.md")  # refresh the block by hand

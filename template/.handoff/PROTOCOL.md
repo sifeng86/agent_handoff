@@ -100,35 +100,21 @@ Agents take turns by themselves: each waits in its own window and wakes when its
 - After your handoff, wait again, unless you handed off to `user`: then tell the user what is needed and stop.
 - Pushing is the last thing a turn does; then go straight to the wait.
 
-**Wait** with this loop. Run it as a background command if your tool wakes you when it ends (Claude Code: `run_in_background`). Otherwise run it in the foreground with `cap` 90 s under the tool's command time limit, and only if that limit is at least 30 min. Never poll with model turns or short sleeps.
+**Wait**: run `bash .handoff/wait.sh <role>` as one command from the repo root, with no `cd`, `&&`, `;`, or redirection, so an allow rule or an "always" approval matches it. Run it as a background command if your tool wakes you when it ends (Claude Code: `run_in_background`). Otherwise run it in the foreground with the cap as the second argument, 90 s under the tool's command time limit (e.g. `bash .handoff/wait.sh reviewer 3510`), and only if that limit is at least 30 min. Never poll with model turns or short sleeps.
 
-Tested (2026-12-04): Codex (VS Code extension) and agy (CLI) waited in the background and woke by themselves in a real relay; Claude Code wakes the same way with `run_in_background`. Approve the wait loop and project commands once per session ("always"). agy also needs its machine setup (INSTALL "Machine setup"), or it asks for every command and edit.
-
-```bash
-me=<role> cap=7200   # seconds: 2 h in the background; in the foreground, the tool's command time limit minus 90
-end=$((SECONDS+cap)) task=$(grep -m1 '^Task:' .handoff/state.md)   # the task this session works on
-while :; do
-  [ -f .git/HANDOFF_PAUSE ] && { echo "handoff-wait: paused" >&2; exit 2; }
-  git fetch -q || { echo "handoff-wait: fetch failed" >&2; exit 1; }
-  s=$(git show '@{u}:.handoff/state.md') || { echo "handoff-wait: no upstream state" >&2; exit 1; }
-  printf '%s\n' "$s" | grep -qxE 'Status: (idle|done)' && exit 4
-  printf '%s\n' "$s" | grep -qxF "$task" || exit 4                  # another task on the card
-  printf '%s\n' "$s" | grep -qx 'Status: handoff' && printf '%s\n' "$s" | grep -qx "Relay-To: $me" && exit 0
-  [ "$SECONDS" -ge "$end" ] && exit 3
-  sleep 60
-done
-```
+Tested (2026-12-04) in a real relay: Codex (VS Code extension) and agy (CLI) woke by themselves; Claude Code wakes the same way. agy needs its machine setup (INSTALL "Machine setup").
 
 | Exit | Meaning | Do |
 |---|---|---|
 | 0 | Your turn | `git pull --ff-only`, Session Start again (§3; others changed the files), work, hand off, wait again |
-| 3 | Time cap | Run the loop again, nothing else. After about 6 h in total without a turn, stop and tell the user |
+| 3 | Time cap | Run `wait.sh` again, nothing else. After about 6 h in total without a turn, stop and tell the user |
 | 4 | Task over (`idle`, `done`) or another task on the card | Stop and tell the user. A new task starts in a new conversation |
 | 2 | Paused | Stop and tell the user. Wait again only when the user asks |
-| 1 | Fetch or upstream error | Run the loop once more; if it fails again, ask the user (§0) |
+| 1 | Fetch or upstream error | Run `wait.sh` once more; if it fails again, ask the user (§0) |
+| 64 | Bad setup (no role, bad cap, not in a repo, no `Task` line) | Stop and ask the user |
 | other | The tool killed or interrupted it | Stop and ask the user |
 
-- The loop matches exact lines (`Status: handoff`, `Relay-To: <role>`); keep the card free of trailing spaces.
+- `wait.sh` matches exact lines (`Status: handoff`, `Relay-To: <role>`); keep the card free of trailing spaces.
 - Waiting agents only fetch and read. Different roles may wait in the same folder; separate folders or machines are safer.
 - `Relay-To: user`: the user answers in the window that handed off, or names a role in a window that is not already waiting.
 - A cut-off agent (quota) leaves its own role in `Relay-To`, so no one wakes; the 6 h stop tells the user, who says `接手` in any window to continue that role.
