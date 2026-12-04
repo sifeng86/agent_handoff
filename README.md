@@ -10,6 +10,7 @@ A git-only handoff template for sequential work across agents (Claude Code, Code
 - **Ask, don't guess**: any conflict, ambiguity, or uncertainty goes to the responsible role, or to the user when it's unclear who that is.
 - **The user is above the pipeline**: you can give the baton to any role at any time.
 - **Roles are folders** (`.handoff/roles/<role>/`) with their own instructions and memory, so any account, provider, or machine can play a role and inherit what it learned.
+- **Optional auto relay**: each agent waits in its own window and wakes when its role's turn comes, so you don't switch windows for every handoff (see `GUIDE.md`, PROTOCOL §10).
 
 Rules: [`template/.handoff/PROTOCOL.md`](template/.handoff/PROTOCOL.md). Full example: [`examples/jwt-walkthrough/`](examples/jwt-walkthrough/).
 
@@ -52,7 +53,7 @@ From this repo's root, with `P=<your project>` and `A=docs/handoff` (the artifac
 6. Not using the default branch or `docs/handoff/`? Add a line below the handoff block in `$P/AGENTS.md`, e.g. `- Handoff branch: develop`, `- Handoff artifacts: docs/research/ (replaces docs/handoff/ in PROTOCOL and roles)`.
 7. On the handoff branch, commit only these files and push, so every machine gets it:
    ```bash
-   git -C "$P" add .handoff "$A" AGENTS.md CLAUDE.md && git -C "$P" commit -m "chore: install agent handoff" -- .handoff "$A" AGENTS.md CLAUDE.md && git -C "$P" push
+   git -C "$P" add .handoff "$A/.gitkeep" AGENTS.md CLAUDE.md && git -C "$P" commit -m "chore: install agent handoff" -- .handoff "$A/.gitkeep" AGENTS.md CLAUDE.md && git -C "$P" push
    ```
 
 Optional: if your agent tool can turn off its automatic memory, consider doing so for the project. The protocol already forbids project content in native memory, but a setting is harder to ignore.
@@ -78,7 +79,8 @@ diff <(sed -n '/handoff:begin/,/handoff:end/p' template/AGENTS.md) <(sed -n '/ha
 | Start a task | "start task: ..., pipeline: ..." | task |
 | Continue whoever's turn it is | "resume" / "接手" | task |
 | Give the baton to a specific role | "you are planner, ..." | task |
-| Make a role remember something | "implementer, remember: ..." | writes only that role's `memory.md` |
+| Let agents take turns by themselves | "接手，自動接力" here, "<role>，自動接力" in each other window | task (PROTOCOL §10) |
+| Make a role or the project remember something | "implementer, remember: ..." / "remember: ..." | writes only that memory file |
 
 When an agent hands a problem to you (`Relay-To: user`), decide and tell any role directly, usually the planner. It records your decision in `Decisions` and takes over.
 
@@ -120,7 +122,5 @@ Without a planner (small fixes), your instruction is the spec: state scope, expe
 
 ## Tool environment notes
 
-Agents must be able to commit and push without a prompt they cannot answer:
-- **Codex**: the `workspace-write` sandbox makes `.git` read-only; add the repo's `.git` to `sandbox_workspace_write.writable_roots`. On hosts where its `bwrap` sandbox fails, run Codex where it works.
-- **agy headless (`-p`)**: it cannot prompt, so commands and writes are denied unless allowed in `permissions.allow` (`~/.gemini/antigravity-cli/settings.json` or `--settings`), e.g. `"command(git)"`, `"write_file(<repo>)"`, plus every command the agent chains or reads with (`cd`, `ls`, `cat`, `find`, `head`, `grep`, ...); one unlisted command fails the whole turn. Interactive sessions just ask.
-- **Claude Code headless (`-p`)**: allow the tools it needs with `--allowedTools` (e.g. `Bash(git:*)`).
+Agents must be able to commit and push without a prompt they cannot answer. Per-tool settings (Codex `writable_roots`, agy `permissions.allow`, Claude Code allow-lists) are in [`INSTALL.md`](INSTALL.md), "Headless setup". Codex's `bwrap` sandbox fails on some hosts; run Codex where it works.
+

@@ -1,6 +1,6 @@
 # Steps
 
-Each step shows `.handoff/state.md` after the step and the commit that carries it. `Relay-To` in `state.md` decides whose turn it is; the `Relay-To:` commit trailer is an optional log.
+Each step shows `.handoff/state.md` after the step and the commit that carries it. `Relay-To` in `state.md` decides whose turn it is; the `Relay-To:` commit trailer and the `(<from> -> <to>)` subject of handoff commits are optional logs.
 
 ---
 
@@ -56,7 +56,7 @@ Artifacts: docs/handoff/2026-11-04-plan-jwt.md
 ```
 
 ```
-docs(plan): JWT auth plan
+docs(planner -> reviewer): JWT auth plan
 
 Next unchecked item is the plan review.
 
@@ -88,7 +88,7 @@ Artifacts: docs/handoff/2026-11-04-plan-jwt.md, docs/handoff/2026-11-04-review-p
 ```
 
 ```
-docs(review): plan review for JWT auth, changes requested
+docs(reviewer -> planner): plan review for JWT auth, changes requested
 
 Changes requested; the author (planner) is the next item anyway.
 
@@ -120,7 +120,7 @@ Artifacts: docs/handoff/2026-11-04-spec-jwt.md
 ```
 
 ```
-docs(spec): JWT auth spec, review findings resolved
+docs(planner -> implementer): JWT auth spec, review findings resolved
 
 Relay-To: implementer
 ```
@@ -209,7 +209,7 @@ Artifacts: docs/handoff/2026-11-04-spec-jwt.md, docs/handoff/2026-11-04-question
 ```
 
 ```
-docs(question): /api/health cannot carry a token
+docs(implementer -> planner): /api/health cannot carry a token
 
 Spec conflict with the uptime monitor; the planner owns the spec.
 
@@ -241,7 +241,7 @@ Artifacts: docs/handoff/2026-11-04-spec-jwt.md, docs/handoff/2026-11-04-question
 ```
 
 ```
-docs(question): escalate /api/health exposure to user
+docs(planner -> user): escalate /api/health exposure
 
 Making an endpoint public is a security/scope decision.
 
@@ -274,7 +274,7 @@ Artifacts: docs/handoff/2026-11-04-spec-jwt.md, docs/handoff/2026-11-04-question
 ```
 
 ```
-docs(spec): exclude /api/health from JWT middleware (rev 2)
+docs(planner -> implementer): exclude /api/health from JWT middleware (rev 2)
 
 User chose option 1; back to the implementer to finish S2.
 
@@ -305,7 +305,7 @@ Artifacts: docs/handoff/2026-11-04-spec-jwt.md, docs/handoff/2026-11-04-result-j
 ```
 
 ```
-feat(auth): protect API routes with JWT middleware (S2, S3)
+feat(implementer -> planner): protect API routes with JWT middleware (S2, S3)
 
 Relay-To: planner
 ```
@@ -336,7 +336,7 @@ Artifacts: docs/handoff/2026-11-04-verify-jwt.md
 ```
 
 ```
-docs(verify): JWT auth verified against spec §5
+docs(planner -> user): JWT auth verified against spec §5
 
 Relay-To: user
 ```

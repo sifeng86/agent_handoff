@@ -15,9 +15,9 @@ The user asked you to install or update agent handoff in their project, or to se
 
 ## Step 1. Check (read-only)
 Collect, without writing anything:
-1. Git: is PROJECT a git repo? If so: `git status -sb`, current and default branch, `git remote -v`, whether the branch tracks an upstream, already-staged changes (`git diff --cached --name-only`), and whether `git config user.name` / `user.email` are set. Whether `gh` is installed and logged in (`gh auth status`).
+1. Git: is PROJECT a git repo? If so: `git status -sb`, current and default branch, `git remote -v`, whether the branch tracks an upstream and how many local commits are unpushed (`git rev-list --count @{u}..HEAD`), already-staged changes (`git diff --cached --name-only`), and whether `git config user.name` / `user.email` are set. Whether `gh` is installed and logged in (`gh auth status`).
 2. `PROJECT/.handoff/` exists: this is an update; go to **Update** below.
-3. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`: which exist, and whether each is a regular writable file or a symlink. Read their agent-workflow rules (state files, relay, roles, branches); note any that conflict with the handoff block in `TEMPLATE/template/AGENTS.md`, and project rules that sit only in `CLAUDE.md` or `GEMINI.md` (other agents don't read them).
+3. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`: which exist, whether each is a regular writable file or a symlink, and whether `AGENTS.md` or `CLAUDE.md` has uncommitted edits (ask before appending to such a file: the install commit would include them). Read their agent-workflow rules (state files, relay, roles, branches); note any that conflict with the handoff block in `TEMPLATE/template/AGENTS.md`, and project rules that sit only in `CLAUDE.md` or `GEMINI.md` (other agents don't read them).
 4. Ignored paths: `git check-ignore -v .handoff/state.md docs/handoff/x AGENTS.md CLAUDE.md`.
 5. Existing coordination:
    - `.agent-state.md`: tracked, or local-only (`.git/info/exclude`)? Its `Status` and `Task`.
@@ -31,6 +31,7 @@ Report the findings in a few bullets: what is there, what the install will add, 
 1. **Git setup** (only if needed). Never change git config or create repos without a yes.
    - Not a git repo: `git init -b main`, then commit the existing files (if any) as `chore: initial commit`? If there are files, show what would be committed and suggest a `.gitignore` for secrets and build output first.
    - No identity: the name and email for commits in this repo (`git config` without `--global`).
+   - Before the first push to a new remote: scan the files to be pushed for secrets (`.env`, keys, tokens, credentials); found any, stop and ask.
    - No remote: handoffs across machines and accounts need one. Offer, in this order: `gh repo create <name> --private --source . --push` (if `gh` is logged in); a remote URL the user pastes; or local-only for now (one machine; add a remote later).
    - Branch has no upstream: `git push -u origin <branch>` during Step 5.
    - Staged changes: they stay out of the install commit; ask only whether to continue.
@@ -48,12 +49,12 @@ Report the findings in a few bullets: what is there, what the install will add, 
 10. **Headless**: will you run agents from scripts or schedules (`claude -p`, `codex exec`, `agy -p`) on this machine? Recommend no. Yes: run **Headless setup** after Step 5.
 
 ## Step 3. Confirm
-Show one summary: git setup, files to create, files to change, roles, branch, artifacts folder, migration, commit message, push yes/no, guide language, headless yes/no. Change nothing until the user says yes. If the user changes an answer, show the summary again.
+Show one summary: git setup, unpushed commits that the push would also send, files to create, files to change, roles, branch, artifacts folder, migration, commit message, push yes/no, guide language, headless yes/no. Change nothing until the user says yes. If the user changes an answer, show the summary again.
 
 ## Step 4. Install
 1. Git setup from 2.1, if any. With an upstream: `git pull --ff-only`; if it fails, ask.
 2. Create `PROJECT/.handoff/` and copy from `TEMPLATE/template/.handoff/`: `PROTOCOL.md`, `memory.md`, `state.md`, `roles/_template/`, and only the chosen roles. For each new role, copy `_template/` and fill in `role.md` from the user's description.
-3. `GUIDE.md`: copy `TEMPLATE/template/.handoff/GUIDE.md`, translated into the guide language (2.9) if it is not English. Keep commands, file names, and the quoted phrases agents react to (`接手` / `resume`, `驗收通過` / `accepted`) unchanged. Use the chosen artifacts folder and roles.
+3. `GUIDE.md`: copy `TEMPLATE/template/.handoff/GUIDE.md`, translated into the guide language (2.9) if it is not English. Keep commands, file names, and the quoted phrases agents react to (`接手` / `resume`, `驗收通過` / `accepted`, `自動接力` / `auto relay`) unchanged. Use the chosen artifacts folder and roles.
 4. Create the artifacts folder with an empty `.gitkeep` if it does not exist.
 5. `AGENTS.md`:
    - absent: copy `TEMPLATE/template/AGENTS.md`;
@@ -61,7 +62,7 @@ Show one summary: git setup, files to create, files to change, roles, branch, ar
 6. `CLAUDE.md`:
    - absent: copy `TEMPLATE/template/CLAUDE.md`;
    - present: append `@AGENTS.md` on its own new line, unless it already has one.
-   - Symlinks: don't edit through them. `CLAUDE.md` pointing to `AGENTS.md` needs nothing; otherwise tell the user what to add by hand.
+   - Symlinks: don't edit through them. If `CLAUDE.md` and `AGENTS.md` resolve to the same file, skip (an `@AGENTS.md` line would import itself). Otherwise tell the user what to add by hand.
 7. Only for non-default values (not the default branch, not `docs/handoff/`), add below the handoff block in `AGENTS.md`, one line each:
    - `- Handoff branch: <branch>`
    - `- Handoff artifacts: <folder>/ (replaces docs/handoff/ in PROTOCOL and roles)`
@@ -82,6 +83,7 @@ Show one summary: git setup, files to create, files to change, roles, branch, ar
    - the guide is at `.handoff/GUIDE.md`;
    - how to start: `start task: <goal>, pipeline: planner → implementer → user`; `接手` / `resume` in any agent to continue; `驗收通過` / `accepted` to close a task;
    - on other machines: `git clone` (or `git pull`) the project, then open any agent and say `接手`.
+   - optional auto relay (one window per role, agents take turns by themselves): see `.handoff/GUIDE.md`.
 
 ## Update (`.handoff/` already exists)
 `PROTOCOL.md` and `GUIDE.md` are template-owned. Everything else in `.handoff/` belongs to the project: never touch `memory.md` files or the content of `state.md`.

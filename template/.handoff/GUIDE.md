@@ -19,6 +19,8 @@ This project passes work between AI agents (Claude Code, Codex, agy, ...), accou
 | One-off opinion without taking over | `as auditor, give me a report on ...` |
 | Make a role remember something | `implementer, remember: <rule>` |
 | Accept finished work | `驗收通過` / `accepted` |
+| See where things stand | `status?` / `現在狀態如何？` |
+| Let agents take turns by themselves | `接手，自動接力` in the window that works now; `<role>，自動接力` in each other window |
 
 ## Common pipelines
 - Small fix: implementer → user
@@ -30,10 +32,16 @@ This project passes work between AI agents (Claude Code, Codex, agy, ...), accou
 Without a planner, your instruction is the spec: say what to change, the expected behavior, and how to check it.
 
 ## Typical situations
-- **Quota ran out / switching provider or machine**: stop the current agent, open another one in the same project, and say `接手`. It pulls from git and continues.
+- **Quota ran out / switching provider or machine**: stop the current agent, open another one in the same project, and say `接手`. It pulls from git and continues. Old machine still reachable? First ask an agent there to commit `wip` and push, or that work stays behind.
 - **`Relay-To: user`**: it is your turn to decide. Read `Next action` in `state.md` (and the question file it points to), then tell any role your decision, usually the planner.
-- **A new task while one is unfinished**: the agent asks whether to park the current one or wait.
+- **A new task while one is unfinished**: the agent asks whether to park the current one or wait. To go back to a parked task, name its file; to drop a task, say `cancel this task`.
 - **Two agents at once**: don't. Stop one before starting another.
+
+## Auto relay
+Open one window per role (any tool, any machine), open the task, then say `接手，自動接力` in the window that works now and `<role>，自動接力` in the others, e.g. `reviewer，自動接力`. Each agent waits in a shell loop on git, costing no tokens, and wakes when its role's turn comes.
+- It stops when the task needs you (`Relay-To: user`), when the task is done or changes, or after about 6 h without a turn. For the next task, say `自動接力` again in each window.
+- Pause everything: `touch .git/HANDOFF_PAUSE` in the project folder on each machine; delete it to allow waiting again. An agent already working finishes its turn first.
+- Not every tool supports it; `.handoff/PROTOCOL.md` §10 lists how each one waits.
 
 ## Where things are
 - `.handoff/state.md`: the current task card. Its git history is the handoff log.
