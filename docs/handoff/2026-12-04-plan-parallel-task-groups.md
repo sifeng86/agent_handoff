@@ -1,7 +1,7 @@
 # Plan: parallel task groups
 
 Date: 2026-12-04. Baseline: `2b888b8`. Author: planner (Claude Opus).
-Status: rev 3 (chain of command from the user, §8). Nothing here is implemented.
+Status: rev 4 (review roles: insider and outsider, §3.8). Nothing here is implemented.
 Reviews: Sonnet, then one auditor chosen by the user.
 
 ## 1. Goal
@@ -44,7 +44,7 @@ Groups:
 ### 3.3 Chain of command and whose turn it is
 - Only the **active card** moves. Its `Relay-To` names the one role that may work. Other cards are frozen until the user turns to their group.
 - **The user talks only to planners.** Other roles take instructions from their own planner and report to it: in parallel mode they never hand off to `user`; questions, decisions, and finished work go to their planner, who takes them to the user. Each group's pipeline ends `... -> <group>-planner -> user`.
-- Auditors belong to their group too: an auditor's report goes to its planner, who brings it to the user.
+- Auditors belong to their group too: an auditor's report goes to its planner, who brings it to the user. Its review scope is the whole project, including other groups (§3.8).
 - `接手` / `resume` in parallel mode: read the board, then the active card, then §3 as today.
 - `accepted` / `驗收通過` and `cancel` are said to a planner, so they apply to that planner's group.
 
@@ -76,6 +76,13 @@ With a board (`^Active:` in the upstream `.handoff/state.md`), `wait.sh <role>`:
 - A switch of `Active` is not an exit.
 Without a board, it behaves exactly as today.
 
+### 3.8 Review roles: insider and outsider (user, 2026-12-04)
+This applies to all projects, not only parallel mode.
+- **Insider check (detail)**: before handing a spec on, the planner has it checked for obvious errors within the spec's own scope: by a subagent if its tool has one, otherwise by the `reviewer` role. It fixes the spec and records each finding's decision in the spec. The `reviewer` role stays the insider: it checks an artifact against its own inputs.
+- **Outsider review (big picture)**: then the `auditor` reviews the spec against the whole project: does finishing this task break or change something elsewhere ("A is done, but D is affected")? It reads the project as a whole, not only the task's files; in parallel mode, also the other groups' scopes on the board.
+- **The auditor reports to the planner that handed it the work** (a normal §6 handoff back), and the planner revises before the implementer starts. The user can still ask the auditor for a one-off report, which goes to the user.
+- Standard pipeline: `planner (spec + insider check) -> auditor -> planner -> implementer -> planner -> user`.
+
 ## 4. Doc changes
 - PROTOCOL: new §11 "Parallel task groups" (3.2–3.6 in short). §3 step 2 points to §11 for the board; §3 "A new task while one is unfinished" lists the third choice; §10 one line on the board (3.7).
 - `wait.sh`: board support (3.7).
@@ -84,6 +91,12 @@ Without a board, it behaves exactly as today.
 - template/AGENTS.md rule 2: "One active agent at a time, also with parallel task groups (§11)."
 - GUIDE: a "Parallel tasks" section: you talk only to the planners; how to open a second group; turning to another planner switches the group; accepting through the planner; what a cross-group question looks like.
 - README: one line in "How it works". INSTALL: no change.
+- Review roles (3.8):
+  - `roles/auditor/role.md`: purpose "outsider review of the whole project: what this task changes elsewhere"; reading order kept (own assessment first, then the team's reasoning); report goes to the role that handed it the work (normally the planner), or to the user for a one-off audit.
+  - `roles/planner/role.md`: "Before handing a spec on, have it checked within its scope (a subagent, or the `reviewer` role), fix it, then send it to the `auditor` for the big picture."
+  - `roles/reviewer/role.md`: purpose "insider check of an artifact against its own inputs"; the line that sends goal and direction questions to the auditor becomes "big-picture impact belongs to the auditor".
+  - README, GUIDE, and the example's pipeline table: the standard pipeline above; the default roles table.
+  - Root AGENTS.md decision: "`reviewer` (insider: details within the task) and `auditor` (outsider: impact on the whole project; reports to the role that handed it the work, normally the planner) are separate roles."
 - Root AGENTS.md: replace the deferred-parallel note (in `.agent-state.md` decisions) with a project decision: "Parallel task groups: one board, one active card, the user switches."
 
 ## 5. Verification
@@ -101,7 +114,7 @@ Without a board, it behaves exactly as today.
    - an implementer with a question hands off to its planner, not to `user`;
    - `接手` in parallel mode picks the active card.
 3. One short auto relay round with two groups: after the user gives work to the other planner, only that group's agents wake.
-4. Consistency grep: board terms (`Active`, `cards/`), §11 references, the one-active-agent wording.
+4. Consistency grep: board terms (`Active`, `cards/`), §11 references, the one-active-agent wording, and every description of `reviewer` and `auditor` (roles, README, GUIDE, AGENTS, example).
 
 ## 6. Risks
 - More rules. Mitigation: parallel mode is opt-in; single-task projects see no change.
@@ -128,3 +141,6 @@ None. (Auditors: they follow the existing rules; see 3.4.)
 
 ### Rev 3 (2026-12-04), user input
 The user is the general manager: they talk only to planners; every other role reports to its planner; cross-group problems go up to the planner, and planner talks to planner. Changes: 3.3 (chain of command; other roles never hand off to `user` in parallel mode; auditors report to their planner), 3.4 (crossing goes through the planner), 3.5 (no separate switch command: giving work to another group's planner switches; discussion alone does not), and the matching doc and verification lines.
+
+### Rev 4 (2026-12-04), user input
+Review roles: the subagent (or reviewer) is an insider that checks the spec's own details; the auditor is an outsider that reviews the impact on the whole project and reports back to the planner, who revises before implementation. Added §3.8 and its doc changes; the auditor's scope in parallel mode covers other groups.
