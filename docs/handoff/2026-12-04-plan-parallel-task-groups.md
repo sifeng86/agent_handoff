@@ -1,7 +1,7 @@
 # Plan: parallel task groups
 
 Date: 2026-12-04. Baseline: `2b888b8`. Author: planner (Claude Opus).
-Status: rev 6 (Sonnet review of rev 5 resolved). Nothing here is implemented.
+Status: rev 7 (auditor Neon's review of rev 6, N6–N8, resolved). Nothing here is implemented.
 Reviews: Sonnet, then one auditor chosen by the user.
 
 ## 1. Goal
@@ -73,7 +73,8 @@ Groups:
   2. renames all existing role folders except `_template` to `<group1>-<role>` (`git mv`, so each role keeps its memory; in board mode an unprefixed role cannot run), and creates `<group1>-planner` from `_template` if there was no planner;
   3. writes the board (`Active: <group1>`) and creates the new group's role folders (each `role.md` copied from the matching role, `memory.md` empty) and its card: `Task` and `Next action` from the user's request, the user's instruction in `Decisions`, `Status: handoff`, `Relay-To: <group2>-planner`. It stays frozen until the user turns to that planner;
   4. pushes, and tells the user that windows waiting under auto relay must restart with the new role names (their `wait.sh` exits 4, because `state.md` no longer has their `Task` line).
-- Accepting a group's task sets its card to `done`; the user may then remove its line from the board (and delete its card). With one group left, the board stays.
+- **Another group when already in parallel mode**: append its line to the board, create its role folders and card (as step 3), commit, and push. Existing groups and waiting windows are unaffected.
+- Accepting a group's task sets its card to `done`; the user may then remove its line from the board (and delete its card). If that group was `Active`, `Active` moves to a remaining group (the user picks if there are several). With one group left, the board stays: the last group is never removed.
 
 ### 3.7 Auto relay (`wait.sh`)
 **At start** (local files, after the pull): if `.handoff/state.md` has an `Active:` line, it is a board. The role must have a group prefix (before the first `-`) that has a `- <group>:` line on the board; otherwise exit 64. The home card is `.handoff/cards/<group>.md`; its `Task` line is read now (missing: exit 64). Without a board, start as today.
@@ -101,7 +102,7 @@ This applies to all projects, not only parallel mode.
 - the other default roles' `role.md` (implementer, reviewer, auditor): one line each, "In parallel mode, report to your group's planner, never to the user (§11)."
 - template/AGENTS.md rule 2: "One active agent at a time, also with parallel task groups (§11)."
 - GUIDE: a "Parallel tasks" section: you talk only to the planners; how to open a second group; turning to another planner switches the group; accepting through the planner; what a cross-group question looks like.
-- README: one line in "How it works". INSTALL: no change.
+- README: one line in "How it works". INSTALL Update step 3 and README Update: when `state.md` is a board, compare template roles with the `<group>-<role>` folders and the card fields with `.handoff/cards/*.md`; never restore unprefixed role folders.
 - Review roles (3.8):
   - `roles/auditor/role.md`: purpose "outsider review of the whole project: what this task changes elsewhere"; reading order kept (own assessment first, then the team's reasoning); report goes to the role that handed it the work (normally the planner), or to the user for a one-off audit (through the planner in parallel mode). The `Does not` line "Route findings through the team: the report goes straight to `user`" is rewritten to match: findings are not softened or filtered by the team; the planner records a decision for every finding, and the user sees the report with those decisions.
   - `roles/planner/role.md`: "Before handing a spec on, have it checked within its scope (a subagent, or the `reviewer` role), fix it, then send it to the `auditor` for the big picture."
@@ -117,13 +118,14 @@ This applies to all projects, not only parallel mode.
    - home card `done`, or a changed `Task`, exits 4; a switch does not exit;
    - `Active` and cards are read from upstream, not the local files;
    - a role without a group, or a group not on the board, exits 64; a group name with `-` is not on the board (64);
-   - the home group removed from the upstream board, or its card deleted, between polls: exit 4;
+   - the home group removed from the upstream board, or its card deleted, between polls: exit 4, while the active group's roles keep waiting (no exit 1);
    - a role started without a board, then the upstream `state.md` becomes a board: exit 4;
    - upstream `Active` naming a card that is missing: exit 1;
    - a new group's card (`handoff` to `<group2>-planner`) while another group is active: `wait.sh <group2>-planner` neither wakes nor exits; it wakes after the switch;
    - the home exit 4 wins over a wake on the active card in the same poll;
    - without a board, all earlier cases still pass.
 2. Walkthrough on handoff-practice with agents:
+   - open a third group in parallel mode: only the board line, its card, and its role folders are added;
    - open a second group from a running task (the agent asks, then writes the board, moves the card, renames the existing roles to `<group1>-<role>` in folders, `Relay-To` and `Pipeline`); `wait.sh <group1>-<role>` then runs without exit 64;
    - one cross-group question answered and recorded on both cards;
    - while that question is pending, the user turning to planner B makes it answer first (no switch); work for a third group's planner is refused; after the answer, a switch works;
@@ -133,7 +135,7 @@ This applies to all projects, not only parallel mode.
    - pause `art` while `art-implementer` is `in-progress`, switch to `seo`, then tell `art-planner` to continue: it sets `Active: art` and `Status: handoff` to `art-implementer` without doing its work, and `wait.sh art-implementer` wakes;
    - `accepted` said to an inactive group's planner runs the switch checks first; `Active` ends on that group, its card is `done`, and the other group's waiting roles do not wake;
    - one short auto relay round with two groups: after the user gives work to the other planner, only that group's agents wake.
-3. Consistency grep: board terms (`Active`, `cards/`), §11 references, the one-active-agent wording, and every description of `reviewer` and `auditor` (roles, README, GUIDE, AGENTS, example); `auditor/role.md` no longer says the report goes straight to `user` for a pipeline audit; §11 states the card stands in for `state.md` and overrides the §0/§6 `user` fallback for custom roles.
+3. Consistency grep: board terms (`Active`, `cards/`), §11 references, the one-active-agent wording, and every description of `reviewer` and `auditor` (roles, README, GUIDE, INSTALL, AGENTS, example); `auditor/role.md` no longer says the report goes straight to `user` for a pipeline audit; §11 states the card stands in for `state.md` and overrides the §0/§6 `user` fallback for custom roles.
 
 ## 6. Risks
 - More rules. Mitigation: parallel mode is opt-in; single-task projects see no change.
@@ -190,3 +192,11 @@ Review roles: the subagent (or reviewer) is an insider that checks the spec's ow
 | R12 (P3) | §10 exit 4 wording | Accepted (4). |
 | Cases | Planner B not waiting (its card `done`) | Accepted as is: planner A tells the user, who starts planner B (3.4 step 5). |
 | Cuts | Duplicates in 3.5, 3.7 step 4, 5.3, memory bullet | Accepted. Kept: `accepted`/`cancel` switch (it keeps "only the active card moves"). |
+
+### Auditor Neon (2026-12-08), on rev 6 ([review](2026-12-08-review-neon-plan-parallel-rev6.md))
+Disposition: approve with minor revisions; no further auditor round needed.
+| # | Finding | Decision |
+|---|---|---|
+| N6 (P2) | INSTALL/README Update breaks on a board (renamed roles, cards) | Accepted (4): Update compares against `<group>-<role>` and cards; never restores unprefixed roles. INSTALL added to the consistency grep. |
+| N7 (P2) | Removing the `Active` group leaves the board malformed | Accepted (3.6): `Active` moves to a remaining group; the last group is never removed. Case added (5.1). |
+| N8 (P3) | Opening a third group not described | Accepted (3.6). Case added (5.2). |
