@@ -89,7 +89,7 @@ Show one summary: git setup, unpushed commits that the push would also send, fil
 `PROTOCOL.md`, `GUIDE.md`, and `wait.sh` are template-owned; replace them together (PROTOCOL §10 runs `wait.sh`). Everything else in `.handoff/` belongs to the project: never touch `memory.md` files or the content of `state.md`.
 1. Run the Step 1.1 git checks.
 2. Diff `TEMPLATE/template/.handoff/PROTOCOL.md` and `wait.sh` against the project's copies (a missing `wait.sh` is new). Summarize the changes for the user, including any local edits that the update would overwrite. `GUIDE.md` is regenerated as in Step 4.3.
-3. Diff roles (`TEMPLATE/template/.handoff/roles/` against `PROJECT/.handoff/roles/`), the field names in `state.md`, and the handoff block in `AGENTS.md`. For each difference, ask whether to apply it, one at a time.
+3. Diff roles (`TEMPLATE/template/.handoff/roles/` against `PROJECT/.handoff/roles/`), the field names in `state.md`, and the handoff block in `AGENTS.md`. If `state.md` has `Active:`, it is a board (PROTOCOL §11): compare template roles with the `<group>-<role>` folders and card fields with `.handoff/cards/*.md`; never restore unprefixed role folders or replace the board with a task card. For each difference, ask whether to apply it, one at a time.
 4. Confirm the summary (Step 3), `git pull --ff-only`, apply, verify, and commit as `chore: update agent handoff`. Push if agreed.
 
 ## Machine setup (once per machine)

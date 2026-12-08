@@ -8,9 +8,10 @@ A git-only handoff template for sequential work across agents (Claude Code, Code
 - **`.handoff/state.md` is the task card**: what the task is, the route (`Pipeline` checklist), decisions, progress, and `Relay-To`: whose turn it is.
 - **Agents judge where to hand off**: by default the next unchecked `Pipeline` item; back to whoever owns a problem; to the user for anything they can't resolve.
 - **Ask, don't guess**: any conflict, ambiguity, or uncertainty goes to the responsible role, or to the user when it's unclear who that is.
-- **The user is above the pipeline**: you can give the baton to any role at any time.
+- **The user is above the pipeline**: in single-task mode, you can give the baton to any role at any time; in parallel mode, give work through the group's planner.
 - **Roles are folders** (`.handoff/roles/<role>/`) with their own instructions and memory, so any account, provider, or machine can play a role and inherit what it learned.
 - **Optional auto relay**: each agent waits in its own window and wakes when its role's turn comes, so you don't switch windows for every handoff (see `GUIDE.md`, PROTOCOL §10).
+- **Optional parallel task groups**: `state.md` becomes a board (`Active` and group scopes); `.handoff/cards/<group>.md` holds each task. Only one agent works; you talk only to planners and decide when to switch groups (PROTOCOL §11).
 
 Rules: [`template/.handoff/PROTOCOL.md`](template/.handoff/PROTOCOL.md). Full example: [`examples/jwt-walkthrough/`](examples/jwt-walkthrough/).
 
@@ -71,6 +72,8 @@ diff template/.handoff/state.md "$P/.handoff/state.md"  # add or remove fields b
 diff <(sed -n '/handoff:begin/,/handoff:end/p' template/AGENTS.md) <(sed -n '/handoff:begin/,/handoff:end/p' "$P/AGENTS.md")  # refresh the block by hand
 ```
 
+If `state.md` has `Active:`, it is a board: compare template roles with the project's `<group>-<role>` folders and template card fields with `.handoff/cards/*.md`. Never restore unprefixed role folders or replace the board with a task card.
+
 ## Use
 
 | You want to | Say | Mode |
@@ -82,18 +85,20 @@ diff <(sed -n '/handoff:begin/,/handoff:end/p' template/AGENTS.md) <(sed -n '/ha
 | Let agents take turns by themselves | "接手，自動接力" here, "<role>，自動接力" in each other window | task (PROTOCOL §10) |
 | Make a role or the project remember something | "implementer, remember: ..." / "remember: ..." | writes only that memory file |
 
-When an agent hands a problem to you (`Relay-To: user`), decide and tell any role directly, usually the planner. It records your decision in `Decisions` and takes over.
+In single-task mode, when an agent hands a problem to you (`Relay-To: user`), decide and tell any role directly, usually the planner. It records your decision in `Decisions` and takes over.
 
-To accept finished work, tell any agent "accepted" / "驗收通過": it ticks the `user` item and sets `Status: done`.
+In single-task mode, to accept finished work, tell any agent "accepted" / "驗收通過": it ticks the `user` item and sets `Status: done`.
+
+In parallel mode, give work, decisions, and acceptance only to the group's planner. Stop the working agent before turning to another group's planner; discussion alone does not switch groups. Other roles report to their own planner.
 
 ## Default roles
 
 | Role | Job |
 |---|---|
-| `planner` | Plan, spec, verify results; answers other roles' questions |
-| `reviewer` | In-loop review against spec/plan; changes go back to the author |
+| `planner` | Plan and spec; arrange insider check, resolve auditor findings, verify implementation; answer roles' questions |
+| `reviewer` | Insider check against an artifact's own inputs; changes go back to the author |
 | `implementer` | Implement the spec; checks it first and asks instead of guessing |
-| `auditor` | Independent third-party audit; report goes to the user. When it takes over the task it holds the baton; a one-off audit only delivers a report |
+| `auditor` | Outsider review of whole-project impact; report back to the assigning role, normally the planner. One-off report goes to the user (through the planner in parallel mode), without taking the baton |
 
 ## Common pipelines
 
@@ -101,9 +106,9 @@ Write the route as a checklist in `.handoff/state.md`, one item per step:
 
 ```
 Pipeline:
-- [ ] planner: plan
-- [ ] reviewer: review plan
-- [ ] planner: spec
+- [ ] planner: spec + insider check (subagent, or reviewer)
+- [ ] auditor: whole-project impact
+- [ ] planner: resolve findings
 - [ ] implementer: implement
 - [ ] planner: verify
 - [ ] user: accept
@@ -113,12 +118,14 @@ Pipeline:
 |---|---|
 | Small fix | implementer → user |
 | Small fix with review | implementer → reviewer → user |
-| Standard feature | planner → reviewer → planner → implementer → planner → user |
-| Security-sensitive or high-risk change (code is reviewed too) | planner → reviewer → planner → implementer → reviewer → planner → user |
-| Analysis / design only | planner → reviewer → planner → user |
-| Independent check of finished work | auditor → user |
+| Standard feature | planner (spec + insider check) → auditor → planner → implementer → planner → user |
+| Security-sensitive or high-risk change (code is reviewed too) | planner (spec + insider check) → auditor → planner → implementer → reviewer → planner → user |
+| Analysis / design only | planner (spec + insider check) → auditor → planner → user |
+| One-off independent check of finished work | auditor reports to user (through planner in parallel mode); card unchanged |
 
 Without a planner (small fixes), your instruction is the spec: state scope, expected behavior, and how to verify, or the implementer will ask.
+
+Small-fix shortcuts without a planner apply to single-task projects. In parallel mode, prefix role names with `<group>-` and end every group's pipeline with its planner, then `user`.
 
 ## Tool environment notes
 
