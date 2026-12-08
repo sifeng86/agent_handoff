@@ -113,6 +113,7 @@ This applies to all projects, not only parallel mode.
 
 ## 5. Verification
 1. `wait.sh` with a board and a bare upstream in a scratch repo:
+   Result (implementer codex, 2026-12-08): PASS. 38 cases using a local bare upstream plus writer/waiter clones outside this repo; test copy only: cap 1–3 s, sleep 0.05 s. Covers every case below and single-task exits 0/1/2/3/4/64; `bash -n template/.handoff/wait.sh` passed. Details: [implementation report](2026-12-08-report-implementer-parallel-groups.md).
    - wake for my role on the active card; no wake while my group is inactive, then wake after a switch;
    - a cross-group question on the active card wakes the other planner;
    - home card `done`, or a changed `Task`, exits 4; a switch does not exit;
@@ -125,6 +126,7 @@ This applies to all projects, not only parallel mode.
    - the home exit 4 wins over a wake on the active card in the same poll;
    - without a board, all earlier cases still pass.
 2. Walkthrough on handoff-practice with agents:
+   Result (implementer codex, 2026-12-08): NOT RUN; assigned to the planner with the user after implementation acceptance, per the implementer relay.
    - open a third group in parallel mode: only the board line, its card, and its role folders are added;
    - open a second group from a running task (the agent asks, then writes the board, moves the card, renames the existing roles to `<group1>-<role>` in folders, `Relay-To` and `Pipeline`); `wait.sh <group1>-<role>` then runs without exit 64;
    - one cross-group question answered and recorded on both cards;
@@ -136,6 +138,7 @@ This applies to all projects, not only parallel mode.
    - `accepted` said to an inactive group's planner runs the switch checks first; `Active` ends on that group, its card is `done`, and the other group's waiting roles do not wake;
    - one short auto relay round with two groups: after the user gives work to the other planner, only that group's agents wake.
 3. Consistency grep: board terms (`Active`, `cards/`), §11 references, the one-active-agent wording, and every description of `reviewer` and `auditor` (roles, README, GUIDE, INSTALL, AGENTS, example); `auditor/role.md` no longer says the report goes straight to `user` for a pipeline audit; §11 states the card stands in for `state.md` and overrides the §0/§6 `user` fallback for custom roles.
+   Result (implementer codex, 2026-12-08): PASS. Reviewed `rg -n 'Active|cards/|§11|active agent|auditor|reviewer|straight|direct|any role|any agent'` across all named files and the full example. Qualified single-task shortcuts; confirmed the board/card substitution and custom-role override in §11. The example's custom single-task reviewer and one-off auditor flow remains valid; no example edits. `git diff --check` passed.
 
 ## 6. Risks
 - More rules. Mitigation: parallel mode is opt-in; single-task projects see no change.
