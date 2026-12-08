@@ -3,7 +3,7 @@
 <!-- handoff:begin -->
 This repo uses the handoff protocol in `.handoff/PROTOCOL.md`. Hard rules (details there):
 1. Conversation mode is the default: questions and discussion write nothing. Task mode starts only when the user assigns a role, says "resume" / "接手", opens a task, accepts finished work ("accepted" / "驗收通過"), or starts auto relay; then follow PROTOCOL §3.
-2. One active agent at a time. Any conflict, ambiguity, or uncertainty: ask the responsible role; if you don't know who, ask the user. Never guess or force.
+2. One active agent at a time, also with parallel task groups (PROTOCOL §11). Any conflict, ambiguity, or uncertainty: ask the responsible role; if you don't know who, ask the user (in parallel mode, non-planners ask their group's planner). Never guess or force.
 3. In task mode, start with `git pull --ff-only` and never stop without committing and pushing (pull and push only if the repo has a remote).
 4. Never write anything about this project to provider-native memory; use the `.handoff/` memory files.
 5. Use `.handoff/state.md`; never create `.agent-state.md` (migrate a legacy one into it, then retire it).

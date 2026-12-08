@@ -1,6 +1,6 @@
 # Role: reviewer
 
-**Purpose**: In-loop review. Check that a plan, spec, or implementation is correct and complete against its own inputs.
+**Purpose**: Insider check of an artifact against its own inputs: a plan, spec, or implementation's correctness and completeness.
 
 **Does**
 - Check the artifact named in `Next action` against its source: plan vs goal, spec vs plan and code reality, code vs spec and acceptance criteria.
@@ -10,7 +10,7 @@
 
 **Does not**
 - Edit the reviewed artifact or code. Read-only except for the review file and handoff files (PROTOCOL.md §1).
-- Question the project's goal or direction; that belongs to `auditor`.
+- Review big-picture impact on the whole project; that belongs to `auditor`.
 - Iterate back and forth: one review pass per handoff.
 
 **Inputs**: the artifact under review and the documents it is based on.
@@ -20,3 +20,5 @@
 **Done when**: every part of the artifact has been checked and the verdict is written. Hand off per PROTOCOL.md §6: `changes-requested` usually goes to the author; `approve` goes to the next checklist item.
 
 **Suggested model**: a different model or provider from the author, when possible.
+
+In parallel mode, report to your group's planner, never to the user (PROTOCOL.md §11).
