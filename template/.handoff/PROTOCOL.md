@@ -20,7 +20,7 @@ In task mode, every role, including read-only ones, may update `state.md`, write
 
 ## 3. Session Start (task mode)
 1. Not on the handoff branch (§0): ask. If the repo has a remote, `git pull --ff-only`; if it fails, ask (§0). Without a remote, say so once per session and work locally.
-2. Your role: the one the user names; otherwise `Relay-To` in `.handoff/state.md`. If that is `user` or unclear, ask.
+2. Your role: the one the user names; otherwise `Relay-To` in `.handoff/state.md`. If it has an `Active:` line, read the board and active card first (§11). If the role is `user` or unclear, ask.
 3. Read, in order (the `auditor` role defines its own order):
    1. `.handoff/memory.md` — project memory for all roles
    2. `.handoff/roles/<role>/role.md` and `memory.md`
@@ -33,7 +33,7 @@ In task mode, every role, including read-only ones, may update `state.md`, write
 
 **Opening a new task**: before any other work, write `Task`, `Pipeline`, and the user's instruction (in `Decisions`) to `state.md`, then commit and push, so a cut-off session leaves the task on record.
 
-**A new task while one is unfinished** (`Status` is not `idle` or `done`): ask the user whether to park the current card (move it to `YYYY-MM-DD-parked-<topic>.md` in the artifacts folder, §8) or defer the new task.
+**A new task while one is unfinished** (`Status` is not `idle` or `done`): ask the user whether to park the current card (move it to `YYYY-MM-DD-parked-<topic>.md` in the artifacts folder, §8), defer the new task, or open a parallel group (§11).
 
 **Resume a parked task**: only when the user names its file. Park the current card the same way, then copy the parked card back into `state.md`.
 
@@ -95,6 +95,8 @@ Each role is a folder in `.handoff/roles/`. Add one by copying `_template/`; rem
 ## 10. Optional: Auto Relay
 Agents take turns by themselves: each waits in its own window and wakes when its role's turn comes. Needs a remote.
 
+With a board (§11), wait for your role on the upstream active card; task-over checks use your home card. Switching groups keeps waits alive.
+
 **Start**: open the task first. In the window that works now, the user says `接手，自動接力` / `resume, auto relay`; in each other window, `<role>，自動接力` / `auto relay as <role>`. One window per role.
 - Before the first wait: §3 step 1. If it is that role's turn (`Status: handoff`, `Relay-To: <role>`), work now. If the card is `in-progress` with that role, ask the user (an interrupted turn, or another window still working). Otherwise wait.
 - After your handoff, wait again, unless you handed off to `user`: then tell the user what is needed and stop.
@@ -108,10 +110,10 @@ Tested (2026-12-04) in a real relay: Codex (VS Code extension) and agy (CLI) wok
 |---|---|---|
 | 0 | Your turn | `git pull --ff-only`, Session Start again (§3; others changed the files), work, hand off, wait again |
 | 3 | Time cap | Run `wait.sh` again, nothing else. After about 6 h in total without a turn, stop and tell the user |
-| 4 | Task over (`idle`, `done`) or another task on the card | Stop and tell the user. A new task starts in a new conversation |
+| 4 | Task over (`idle`, `done`), another task on the home card, or your group is gone from the board | Stop and tell the user. A new task starts in a new conversation |
 | 2 | Paused | Stop and tell the user. Wait again only when the user asks |
 | 1 | Fetch or upstream error | Run `wait.sh` once more; if it fails again, ask the user (§0) |
-| 64 | Bad setup (no role, bad cap, not in a repo, no `Task` line) | Stop and ask the user |
+| 64 | Bad setup (no role, bad cap, not in a repo, no home `Task` line, role without a group on the board) | Stop and ask the user |
 | other | The tool killed or interrupted it | Stop and ask the user |
 
 - `wait.sh` matches exact lines (`Status: handoff`, `Relay-To: <role>`); keep the card free of trailing spaces.
@@ -119,3 +121,43 @@ Tested (2026-12-04) in a real relay: Codex (VS Code extension) and agy (CLI) wok
 - `Relay-To: user`: the user answers in the window that handed off, or names a role in a window that is not already waiting.
 - A cut-off agent (quota) leaves its own role in `Relay-To`, so no one wakes; the 6 h stop tells the user, who says `接手` in any window to continue that role.
 - **Pause**: `touch .git/HANDOFF_PAUSE` in each folder where agents wait; delete it to allow waiting again. It stops waits, not an agent already working: before working by hand, let that agent finish or stop it.
+
+## 11. Optional: Parallel Task Groups
+Several tasks may be open; still only one agent works at a time (§0). Single-task projects keep their card unchanged. Enable this only when the user approves a second group.
+
+**Board and cards.** In parallel mode, `.handoff/state.md` is a board, recognized by `Active:`:
+
+```
+Active: art
+Groups:
+- art: planner art-planner; scope: assets/, css/, visual design
+- seo: planner seo-planner; scope: meta tags, sitemap, robots.txt, page copy
+```
+
+`Active` always names one group on the board. Each group has a planner and a free-text scope. Its card is `.handoff/cards/<group>.md` with the §4 fields; group names contain no `-`. Role folders are `<group>-<role>`. No new memory files.
+
+In §1 and §3–§6, `state.md` means the group card; for a cross-group answer, it means the active card handed to you. The board changes only for a switch, opening, or removing a group. `接手` / `resume` reads the board, then the active card, then follows §3. Only the active card moves: its `Relay-To` names the role allowed to work. Other cards' `Status` and `Relay-To` stay frozen; the cross-group answer below is the only exception for adding notes.
+
+**Chain of command.** The user talks only to planners. All other roles, including custom roles and auditors, take instructions from their group's planner and report to it, never to `user`. This overrides the `user` fallback in §0 and §6. Questions, decisions, completed work, and one-off audits go through that planner. Each group's pipeline ends `... -> <group>-planner -> user`. `accepted` / `驗收通過` and `cancel` apply to the addressed planner's group; if inactive, run the switch checks first. New work on a `done` card opens a new task (§3).
+
+**Cross-group questions.** A role whose step touches another group's scope stops and hands off to its own planner (§6). Planner A writes a question in the artifacts folder and hands the active card to `<B>-planner`; `Active` stays unchanged. Planner B answers in that file, records a `Decisions` line on the active card, and hands it back to A (§6: B holds its baton). B also adds a `Decisions` line to its own frozen card, plus a `Next action` note if its group must act, keeping its `Status` and `Relay-To`. Disagreement or a required user decision goes to `user` through a planner. Under auto relay, B wakes only if its window is waiting; otherwise A tells the user to start B (a `done` home card makes its wait exit 4).
+
+**Switching.** Discussion in conversation mode writes nothing and does not switch groups. Giving task-mode work to an inactive group's planner switches on the user's word; agents never switch on their own. Before switching, the working agent checkpoints and stops; the user stops it (§0).
+
+1. If the active card hands a cross-group question to you, answer it first. Answering is not switching; switch for the user's work only afterwards.
+2. Check `git status` is clean and the active card is not handed to a role of another group (a pending cross-group question). If either check fails, ask the user instead of switching.
+3. Set `Active` to your group and read its card. For new work or direction, take over (§3) and tell the user what it was waiting for. For "continue", if `Relay-To` names another role of your group, set `Status: handoff`, keeping `Relay-To` and `Next action`, so that role continues; do not do its work. Under auto relay it wakes; otherwise the user starts it. If the card names you or `user` (including `blocked`), take over and tell the user what it was waiting for.
+4. Commit and push the switch.
+
+**Opening a second group.** Offer it alongside park and defer (§3). After the user approves group names, planners, and scopes, in one commit:
+
+1. Move the existing card to `.handoff/cards/<group1>.md`; prefix roles in its `Relay-To` and `Pipeline` with `<group1>-`.
+2. `git mv` every existing role folder except `_template` to `<group1>-<role>`, keeping its memory. If there is no planner, create `<group1>-planner` from `_template`. Unprefixed roles cannot run in board mode.
+3. Write the board (`Active: <group1>`). Create the new group's role folders, copying each `role.md` from the matching role with empty `memory.md`, and its card: `Task` and `Next action` from the request, the user's instruction in `Decisions`, `Status: handoff`, `Relay-To: <group2>-planner`. It stays frozen until the user turns to that planner.
+4. Push. Tell the user to restart waiting windows with the prefixed role names: old waits exit 4 because `state.md` no longer has their `Task` line.
+
+**Another group.** Append its board line and create its roles and card as above; commit and push. Existing groups and waiting windows are unaffected.
+
+**Closing.** User acceptance sets the group's card to `done`. The user may then remove its board line and delete its card. If it was active, move `Active` to a remaining group (the user picks if several). Keep the board with one group left; never remove the last group.
+
+**Wait checks (§10).** At start after pulling, `wait.sh` reads the local board: the role needs a prefix before its first `-` matching a board group, and a home card with a `Task` line; otherwise exit 64. Each poll reads upstream, in order: exit 4 if the home group or card is gone, the card is `idle` / `done`, or its `Task` changed; exit 1 if `Active` names no existing card; then wake (exit 0) for `Status: handoff` and `Relay-To: <role>` on the active card, including cross-group questions. Otherwise wait. A role started without a board exits 4 if the upstream card becomes a board; without a board, existing behavior is unchanged.
