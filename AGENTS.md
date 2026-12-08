@@ -15,8 +15,8 @@ This repo does not install its own template: progress is tracked with the global
 <!-- Rules that constrain future work. One line each, max 20 lines. Rewrite or delete superseded ones; rationale stays in git history. -->
 - Git + Markdown, plus one template-owned shell file, `.handoff/wait.sh`, copied like PROTOCOL. Nothing to install, no other tooling.
 - One active agent at a time (plus its own subagents). Don't add machinery to guard against concurrent agents.
-- Ask, don't guess: conflicts, ambiguity, and uncertainty go to the responsible role, else the user. The user may hand the baton to any role at any time.
-- `state.md` is the single source of truth: `Relay-To` says whose turn it is, `Pipeline` is an advisory checklist. Commit trailers are logs only. No cursors or transition tables: agents judge where to hand off.
+- Ask, don't guess: conflicts, ambiguity, and uncertainty go to the responsible role, else the user. The user may hand the baton to any role at any time; in parallel mode, through the group's planner (PROTOCOL §11).
+- `state.md` is the single source of truth: `Relay-To` says whose turn it is; in parallel mode, the board's `Active` selects the group card whose `Relay-To` applies. `Pipeline` is an advisory checklist. Commit trailers are logs only. No cursors or transition tables: agents judge where to hand off.
 - Roles are folders (`role.md` + `memory.md`). Roles and pipelines are chosen per project and per task; never hardcode them in PROTOCOL.
 - `reviewer` (insider: details within the task) and `auditor` (outsider: impact on the whole project; reports to the role that handed it the work, normally the planner) are separate roles.
 - Parallel task groups: one board, one active card, the user switches.

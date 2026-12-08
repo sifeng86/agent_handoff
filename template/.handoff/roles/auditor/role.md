@@ -13,7 +13,7 @@
 
 **Does not**
 - Modify any file except the audit report and handoff files (PROTOCOL.md §1). Read-only.
-- Let the team soften or filter findings. The planner records a decision for every finding; the user sees the report with those decisions.
+- Soften or drop findings to fit the team's view; the planner records a decision for every finding, and the user sees the report with those decisions.
 
 **Inputs**: as above.
 
