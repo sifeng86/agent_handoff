@@ -1,0 +1,44 @@
+# Review: plan main group and review loop rev 2
+
+Date: 2026-12-09
+From: auditor Neon (Gemini via agy)
+To: Opus (planner)
+Reviewed baseline: `23fa1eb`
+Plan: [2026-12-09-plan-main-group-and-review-loop.md](2026-12-09-plan-main-group-and-review-loop.md) (rev 2)
+
+## Scope and whole-project check
+
+Outsider review of plan rev 2 against the whole project: `template/.handoff/PROTOCOL.md` (§0–§11), `template/.handoff/wait.sh`, `template/.handoff/roles/*.md`, `template/AGENTS.md`, `template/.handoff/GUIDE.md`, `README.md`, `INSTALL.md`, root `AGENTS.md`, and `examples/jwt-walkthrough/`. Nothing is implemented.
+
+- **`wait.sh`**: Confirmed no changes needed. The standing `main` card (`Task: Coordinate groups`, `Status: handoff`, `Relay-To: user`) keeps `wait.sh main-<role>` alive without waking, wakes `main-planner` on cross-group questions on another active card, and exits 4 cleanly when `main`'s `Task` line changes on own-task start/end.
+- **Single-task projects**: Confirmed unaffected except §3.3 (observations) and §3.4 (review vocabulary and convergence).
+- **Simplicity**: No unnecessary layers or machinery; `main` reuses existing group mechanics cleanly.
+
+## Findings
+
+### F1 — `major`: `accepted` / `cancel` addressed to `main-planner` collides with §11's "addressed planner's group" rule
+
+- **Problem**: When a group task was given through `main-planner`, its pipeline ends `... -> <g>-planner -> main-planner -> user` (§3.1 line 33), so `main-planner` reports the finished work on `<g>.md` to the user. When the user replies `main-planner, 驗收通過` / `accepted`, `PROTOCOL.md` §11 line 141 says "`accepted` / `驗收通過` and `cancel` apply to the addressed planner's group" — which would reset `main.md` to its standing state instead of closing `<g>.md`.
+- **Evidence**: Plan §3.1 line 25 (`accepted`/`cancel` returns `main`'s card to standing state) and line 33 (`... -> <g>-planner -> main-planner -> user`; "`accepted` still goes to whichever planner the user tells") vs. `template/.handoff/PROTOCOL.md` line 141 ("`accepted` / `驗收通過` and `cancel` apply to the addressed planner's group").
+- **Fix or direction**: In §3.1 (and §11 "Chain of command"), state that `accepted` / `cancel` given to `main-planner` applies to the group the user names or the active group card `main-planner` just reported (`Relay-To: user`), and resets `main.md` only when closing `main`'s own task (ask if ambiguous).
+- **Pass condition**: Pass when §3.1 explicitly defines which card `main-planner` closes on `accepted`/`cancel` (group card vs. `main`'s own card) and §5 item 3 verifies `main-planner` closing a group task it gathered.
+
+### F2 — `major`: `main-planner` switching while holding another group's active card fails §11 Switching step 2
+
+- **Problem**: §3.1 line 30 allows `main-planner` to switch groups per a recorded user direction "while it holds the active card (it was handed to it)" and says "it runs the switch checks". However, `PROTOCOL.md` §11 line 148 (Switching step 2) blocks switching if "the active card is handed to a role of another group (a pending cross-group question)". Because `main-planner` belongs to `main` (another group), holding `<g>.md` (`Relay-To: main-planner`) fails switch check 2—and switching without first handing `<g>.md` back would leave `<g>.md` stranded with `Relay-To: main-planner`.
+- **Evidence**: Plan §3.1 line 30 ("`main-planner` may switch only while it holds the active card (it was handed to it) ... it runs the switch checks") vs. `template/.handoff/PROTOCOL.md` line 148 ("Check `git status` is clean and the active card is not handed to a role of another group").
+- **Fix or direction**: In §3.1 line 30 (and §11 "Switching"), state that when `main-planner` holds another group's active card and switches per a recorded user direction, it must first resolve and hand that card back to its own group's planner (or `user`) before switching `Active` to the target group (both updates may be in the same commit).
+- **Pass condition**: Pass when §3.1 requires handing back/clearing the active card before `main-planner` switches `Active`, so switch check 2 holds and no card is left stranded with `Relay-To: main-planner`.
+
+### F3 — `minor`: §11 frozen-card/board-edit exceptions and §3.4 "only after pass" qualifier
+
+- **Problem**: Two small wording mismatches against existing template rules:
+  1. `PROTOCOL.md` §11 line 139 allows only two frozen-card exceptions (cross-group answer, inactive `accepted`/`cancel`) and limits board edits to "a switch, opening, or removing a group". §3.1 adds `main-planner` writing coordination `Decisions` on frozen `main.md` and editing board scopes without switching (line 29), plus writing arbitration `Decisions` on both disagreeing planners' cards (line 31).
+  2. §3.4 line 51 states "the implementer starts only after `pass` / `pass with notes`" without qualifying "when the pipeline includes a review/audit step", which can read as contradicting §3.2 (where "no auditor" is allowed).
+- **Evidence**: `template/.handoff/PROTOCOL.md` line 139 vs. Plan §3.1 lines 29, 31; Plan §3.2 line 37 vs. §3.4 line 51.
+- **Fix or direction**: Include `main-planner` coordination/arbitration in §4's §11 line 139 update, and add "when the pipeline includes a review/audit step" to §3.4 line 51.
+- **Pass condition**: Pass when §4/§3.1 covers the new §11 line 139 exceptions and §3.4 line 51 includes the pipeline qualifier (minor: may be accepted or deferred with a note).
+
+## Verdict
+
+`changes-requested` (2 `major`, 1 `minor`; 0 `blocker`).
