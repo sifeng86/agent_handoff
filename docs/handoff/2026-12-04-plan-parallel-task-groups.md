@@ -1,7 +1,7 @@
 # Plan: parallel task groups
 
 Date: 2026-12-04. Baseline: `2b888b8`. Author: planner (Claude Opus).
-Status: rev 7 (auditor Neon's review of rev 6, N6–N8, resolved). Nothing here is implemented.
+Status: rev 8 (accept/cancel on an inactive group no longer switches). Rev 7 is implemented; the rev 8 change is not yet.
 Reviews: Sonnet, then one auditor chosen by the user.
 
 ## 1. Goal
@@ -42,11 +42,11 @@ Groups:
 - Memory: no new memory files.
 
 ### 3.3 Chain of command and whose turn it is
-- Only the **active card** moves. Its `Relay-To` names the one role that may work. Other cards are frozen until the user turns to their group: their `Status` and `Relay-To` do not move. Only a planner answering a cross-group question appends to its own frozen card (§3.4).
+- Only the **active card** moves. Its `Relay-To` names the one role that may work. Other cards are frozen until the user turns to their group: their `Status` and `Relay-To` do not move. Two exceptions: a planner answering a cross-group question appends to its own frozen card (§3.4), and a planner told `accepted` / `cancel` closes its own frozen card (below).
 - **The user talks only to planners.** Other roles take instructions from their own planner and report to it: in parallel mode they never hand off to `user`; questions, decisions, and finished work go to their planner, who takes them to the user. Each group's pipeline ends `... -> <group>-planner -> user`.
 - Auditors belong to their group too: an auditor's report goes to its planner, who brings it to the user. Its review scope is the whole project, including other groups (§3.8). In parallel mode a one-off audit is also asked for through, and reported to, the group's planner.
 - `接手` / `resume` in parallel mode: read the board, then the active card, then §3 as today.
-- `accepted` / `驗收通過` and `cancel` are said to a planner, so they apply to that planner's group. Said to the planner of an inactive group, they are task-mode work for that group: the switch checks of §3.5 run first. New work for a group whose card is `done` opens a new task on that card (§3, opening a new task).
+- `accepted` / `驗收通過` and `cancel` are said to a planner, so they apply to that planner's group. Said to the planner of an inactive group, they do **not** switch: `Active` stays, and the planner changes only its own card (`Status: done`, `Relay-To` empty, the decision in `Decisions`), commits only that card, and pushes. The working agent stops first, as for any task-mode work (§0). New work for a group whose card is `done` opens a new task on that card (§3, opening a new task).
 
 ### 3.4 Crossing into another group
 1. A role whose step touches another group's scope stops and reports to its own planner (an ordinary §6 handoff on its card).
@@ -145,7 +145,7 @@ This applies to all projects, not only parallel mode.
    - an implementer with a question hands off to its planner, not to `user`;
    - `接手` in parallel mode picks the active card;
    - pause `art` while `art-implementer` is `in-progress`, switch to `seo`, then tell `art-planner` to continue: it sets `Active: art` and `Status: handoff` to `art-implementer` without doing its work, and `wait.sh art-implementer` wakes;
-   - `accepted` said to an inactive group's planner runs the switch checks first; `Active` ends on that group, its card is `done`, and the other group's waiting roles do not wake;
+   - `accepted` said to an inactive group's planner (rev 8): `Active` does not change, only that card becomes `done`, its group's waits exit 4, and the active group's waits keep waiting;
    - one short auto relay round with two groups: after the user gives work to the other planner, only that group's agents wake.
 3. Consistency grep: board terms (`Active`, `cards/`), §11 references, the one-active-agent wording, and every description of `reviewer` and `auditor` (roles, README, GUIDE, INSTALL, AGENTS, example); `auditor/role.md` no longer says the report goes straight to `user` for a pipeline audit; §11 states the card stands in for `state.md` and overrides the §0/§6 `user` fallback for custom roles.
    Result (implementer codex, 2026-12-08): PASS. Reviewed `rg -n 'Active|cards/|§11|active agent|auditor|reviewer|straight|direct|any role|any agent'` across all named files and the full example. Qualified single-task shortcuts; confirmed the board/card substitution and custom-role override in §11. The example's custom single-task reviewer and one-off auditor flow remains valid; no example edits. `git diff --check` passed.
@@ -216,3 +216,6 @@ Disposition: approve with minor revisions; no further auditor round needed.
 
 ### Planner acceptance of the implementation (2026-12-09)
 Implementer codex: `46bfdf7..67389fa`, fixes `79be76b`. The planner reviewed every diff and ran its own `wait.sh` harness (19 cases, all pass). Two P3 wording fixes (root AGENTS.md parallel qualifiers; auditor `Does not`) were relayed back and fixed. Implementation accepted; §5 item 2 (walkthrough with the user) follows.
+
+### Rev 8 (2026-12-09), user decision after the walkthrough
+The walkthrough showed that `accepted` to an inactive group's planner moved `Active` to the finished group and froze the group that was working. The user approved: `accepted` / `cancel` on an inactive group close only that card, without a switch (a second exception to "frozen"; Sonnet's rev 5 cut, then kept). `wait.sh` is unchanged: a `done` home card already exits 4. Changes: PROTOCOL §11 (chain of command, frozen exception), GUIDE "Parallel tasks"; the matching §5.2 case.
