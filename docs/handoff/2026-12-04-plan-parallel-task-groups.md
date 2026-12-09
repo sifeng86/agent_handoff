@@ -127,6 +127,16 @@ This applies to all projects, not only parallel mode.
    - without a board, all earlier cases still pass.
 2. Walkthrough on handoff-practice with agents:
    Result (implementer codex, 2026-12-08): NOT RUN; assigned to the planner with the user after implementation acceptance, per the implementer relay.
+   Result (planner, 2026-12-09): PASS, on sifeng86/handoff-practice `77565ed..79e89b3`, every role played by headless Codex (`codex exec`, one session per role; `.git` added to `writable_roots` on the command line only), checked after each step from the commits, cards, and `wait.sh <role> 1`:
+   - second group from a running task: three-choice question, then board, `cards/core.md`, `git mv` roles with memory, `Relay-To`/`Pipeline` prefixed, docs card `handoff` to `docs-planner` (`6ef6f42`); `wait.sh`: core-implementer 0, docs-planner 3, implementer 64;
+   - core-implementer handed to core-planner, not `user` (`a4caae4`); core-planner asked docs-planner (`2e176c4`), docs-planner 0, core-planner 3;
+   - docs-planner given its own work while the question was pending: answered first (`8fcb9c2`, both cards), then switched (`d41f936`);
+   - switch back with "continue": core card at core-planner, planner took over (`f634ffd`); docs card at docs-implementer, planner only handed off (`541b07a`, README untouched), docs-implementer 3 while core active, 0 after;
+   - `accepted` to inactive core-planner: switched, card `done`, core roles exit 4, docs-implementer 3 (`d243baa`);
+   - third group ci: only its board line, card, and planner (`cb0019d`); new core question pending: ci-planner refused (no write); docs-planner answered without switching (`ed56cb3`); ci-planner then switched (`d9b517e`);
+   - bare `接手`: read board and active ci card, `Relay-To: user`, asked.
+   Not run live: an auto relay round with agents waiting in windows; wake/exit was checked with `wait.sh` against the real cards at each step instead.
+   Observation: after `accepted` to an inactive group's planner, `Active` stays on the finished group, so the group that was active (docs) is frozen until the user turns to its planner again.
    - open a third group in parallel mode: only the board line, its card, and its role folders are added;
    - open a second group from a running task (the agent asks, then writes the board, moves the card, renames the existing roles to `<group1>-<role>` in folders, `Relay-To` and `Pipeline`); `wait.sh <group1>-<role>` then runs without exit 64;
    - one cross-group question answered and recorded on both cards;
