@@ -20,6 +20,6 @@
 
 **Done when**: the requested scope (open findings and changes on re-review) is checked and the verdict written. Hand off per PROTOCOL §6: `changes-requested` usually goes to the author; `pass` / `pass with notes` goes to the next checklist item.
 
-**Suggested model**: a different model or provider from the author, when possible.
+**Suggested model**: a different model or provider from the author, when possible. Set the actual model and effort in the `AGENTS.md` roster.
 
 In parallel mode, report to your group's planner, never to the user (PROTOCOL.md §11).

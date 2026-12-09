@@ -1,5 +1,7 @@
 # Result: <topic>
 
+Agent: <tool, model, effort>
+
 ## What changed
 - <commit; file; change and reason>
 

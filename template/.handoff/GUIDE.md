@@ -40,6 +40,22 @@ Shortcuts without a planner apply to single-task projects. In parallel mode, pre
 
 Each finding carries evidence, severity (`blocker` / `major` / `minor`), a fix or direction, and a pass condition. The planner answers each with a reason and returns to the same reviewer/auditor. Re-review covers open findings and changes; new findings only for introduced problems or a `blocker`. Configured reviews must end `pass` / `pass with notes` before implementation. The planner asks you if the same finding gets `changes-requested` twice after rejection or a different fix, or round three still has an open `blocker` / `major`. Minor findings may be accepted or deferred. Every role also reports non-blocking upstream omissions under `Observations`, with a suggestion; the receiver answers each at its next handoff.
 
+## Model and effort per role
+Optionally fill in `## Agents` below the handoff block in `AGENTS.md`; the template's entire example, including its heading, is commented out. Activate it by removing the surrounding comment and replacing the examples with your choices:
+
+```markdown
+## Agents
+<!-- - <role>[ <name>]: <tool>, <model>, <effort>
+     model: a model name, or `default` (the tool's default model); effort: low / medium / high.
+     A role with several lines (different names): the user picks one per task.
+     Parallel mode: <group>-<role> uses its own line if present, else the <role> line. -->
+- planner: Claude Code, opus, high
+- implementer: Codex, gpt-6.1-sol, medium
+- auditor Neon: agy, default, medium
+```
+
+When opening a window for a role, select its model and effort in that tool. With several named lines for a role, pick one per task; agents ask if you have not picked. Without a line, launchers use the tool's default model and `medium`, and state which. Suggested models in role files are advisory; set the actual choice in the roster.
+
 ## Typical situations
 - **Quota ran out / switching provider or machine**: stop the current agent, open another one in the same project, and say `接手`. It pulls from git and continues. Old machine still reachable? First ask an agent there to commit `wip` and push, or that work stays behind.
 - **`Relay-To: user`**: it is your turn to decide. Read `Next action` in the task card (and the question file it points to), then tell a role your decision, usually the planner; in parallel mode, tell the group's planner.
@@ -69,8 +85,13 @@ Open one window per role (any tool, any machine), open the task, then say `接�
 - `.handoff/state.md`: the current task card, or the board in parallel mode (cards in `.handoff/cards/<group>.md`). Each card's git history is its handoff log.
 - `.handoff/memory.md`: facts every role needs. `.handoff/roles/<role>/memory.md`: one role's memory.
 - `docs/handoff/` (or the folder named in `AGENTS.md`): plans, specs, reviews, questions.
-- `.handoff/templates/`: project-owned document formats. An optional agents roster goes below the handoff block in `AGENTS.md` (see its commented example); you pick the agent per review.
+- `.handoff/templates/`: project-owned document formats. Results record `Agent: <tool, model, effort>`; reviews record `Reviewer: <role, tool, model, effort>` when known.
 - `.handoff/PROTOCOL.md`: the full rules agents follow.
 
 ## Running agents from scripts (headless)
 If you run agents from scripts or schedules (`claude -p`, `codex exec`, `agy -p`), each machine needs permission settings; ask an agent on that machine to "set up this machine for agent handoff, following the agent_handoff INSTALL.md".
+
+The launcher reads the roster and passes model and effort explicitly, or uses the tool's default model and `medium` if the role has no line. It states the tool, model, and effort in its handoff or report. If the tool cannot take an explicit setting, ask the user.
+
+- Codex: `codex exec -m <model> -c 'model_reasoning_effort="<effort>"' "<prompt>"`. For `default`, omit `-m` to use the tool's default model; still pass effort with `-c`. `--model` and `--config` were verified with `codex exec --help` on 2026-12-09.
+- Claude Code and agy were not installed on the implementing machine, so their model/effort flags were not verified. Set the model and effort in each tool's settings; a launcher unable to pass them explicitly asks the user before running.

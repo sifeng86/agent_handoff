@@ -41,6 +41,7 @@ Report the findings in a few bullets: what is there, what the install will add, 
    - c. Install for new tasks only: the old workflow's history stays as is; a legacy `.agent-state.md` is still retired (Step 4.10).
 3. **Branch**: all handoffs happen on one branch. Recommend the default branch, or the branch the project already works on. If it is not the current branch, ask the user to switch first.
 4. **Roles**: list the defaults with one-line jobs (planner, reviewer, implementer, auditor). Propose a set that fits the project and map any existing role names (e.g. an existing "規劃者" becomes planner). The user can drop, rename, or add roles.
+   - Optional: which tool, model, and reasoning effort (`low` / `medium` / `high`) for each chosen role? Model can be `default` (the tool's default model). The user may skip; without a setting, launchers use the tool's default model and `medium`, stated in their handoff or report.
 5. **Artifacts folder**: plans, specs, reviews, and questions. Recommend `docs/handoff/`, or the project's existing folder for such docs.
 6. **Shared rules** (only if project rules sit only in `CLAUDE.md` or `GEMINI.md`): move the rules meant for all agents into `AGENTS.md` below the handoff block, so every agent reads them? Recommend yes.
 7. **Ignored paths** (only if Step 1 found any): propose a `.gitignore` exception; handoff files must be committed.
@@ -63,9 +64,10 @@ Show one summary: git setup, unpushed commits that the push would also send, fil
    - absent: copy `TEMPLATE/template/CLAUDE.md`;
    - present: append `@AGENTS.md` on its own new line, unless it already has one.
    - Symlinks: don't edit through them. If `CLAUDE.md` and `AGENTS.md` resolve to the same file, skip (an `@AGENTS.md` line would import itself). Otherwise tell the user what to add by hand.
-7. Only for non-default values (not the default branch, not `docs/handoff/`), add below the handoff block in `AGENTS.md`, one line each:
+7. Project settings below the handoff block in `AGENTS.md`. Only for non-default values (not the default branch, not `docs/handoff/`), add one line each:
    - `- Handoff branch: <branch>`
    - `- Handoff artifacts: <folder>/ (replaces docs/handoff/ in PROTOCOL and roles)`
+   If the user gave roster values in Step 2.4, write an optional `## Agents` section below the handoff block using `- <role>[ <name>]: <tool>, <model>, <effort>` (model name or `default`; effort `low` / `medium` / `high`). Include only the values they gave. If `AGENTS.md` was just copied from the template, replace its fully commented roster example instead of adding a second section. Keep the grammar and parallel fallback guidance from that example as a comment. If skipped, write no active section.
 8. Shared rules (if 2.6 yes): move them into `AGENTS.md` below the handoff block and remove them from the old file. Old rules that conflict with the handoff block: tell the user, and change them only if the user agrees.
 9. Migration (if 2.2a): fill `.handoff/state.md` from the old state:
    - `Status: handoff`, `Relay-To` set to the role that is next.
@@ -91,6 +93,7 @@ Show one summary: git setup, unpushed commits that the push would also send, fil
 2. Diff `TEMPLATE/template/.handoff/PROTOCOL.md` and `wait.sh` against the project's copies (a missing `wait.sh` is new). Summarize the changes for the user, including any local edits that the update would overwrite. `GUIDE.md` is regenerated as in Step 4.3.
 3. Diff roles (`TEMPLATE/template/.handoff/roles/` against `PROJECT/.handoff/roles/`), document templates (`TEMPLATE/template/.handoff/templates/` against `PROJECT/.handoff/templates/`; a missing directory is new), the field names in `state.md`, and the handoff block in `AGENTS.md`. If `state.md` has `Active:`, it is a board (PROTOCOL §11): compare template roles with the `<group>-<role>` folders and card fields with `.handoff/cards/*.md`; never restore unprefixed role folders or replace the board with a task card. For each difference, ask whether to apply it, one at a time; offer new/changed templates without overwriting project files.
 4. Confirm the summary (Step 3), `git pull --ff-only`, apply, verify, and commit as `chore: update agent handoff`. Push if agreed.
+   Do not offer to add an agents roster during Update. If the project has no active `## Agents` section, mention once in the summary that it can optionally set tool, model, and effort per role in `AGENTS.md`.
 
 ## Machine setup (once per machine)
 These are machine-wide settings of each tool, outside the project; run this once on each machine. Never write a path from this file: use the paths on the user's machine.

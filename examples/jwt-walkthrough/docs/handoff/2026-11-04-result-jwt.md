@@ -1,5 +1,7 @@
 # Result: JWT auth
 
+Agent: Claude Code, claude-sonnet-5-5, medium
+
 Implementer: claude-sonnet-5-5@claude-a/host-3 (S1), claude-sonnet-5-5@claude-b/host-3 (S2, S3)
 Spec: docs/handoff/2026-11-04-spec-jwt.md rev 2
 

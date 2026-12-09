@@ -19,6 +19,6 @@
 
 **Done when**: the spec has testable acceptance criteria and no open questions, or verification passes/fails with evidence.
 
-**Suggested model**: strongest reasoning model available.
+**Suggested model**: strongest reasoning model available. Set the actual model and effort in the `AGENTS.md` roster.
 
 In parallel mode, read the board first. Your group's roles report to you; follow PROTOCOL §11 for main coordination, direct cross-group questions, and reporting through `main-planner` or directly to the user.

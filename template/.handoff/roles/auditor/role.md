@@ -24,6 +24,6 @@
 
 **Memory**: record only audit methods and user preferences for audits. Never record past audit conclusions; they would anchor the next audit.
 
-**Suggested model**: a different provider from the one that did most of the work.
+**Suggested model**: a different provider from the one that did most of the work. Set the actual model and effort in the `AGENTS.md` roster.
 
 In parallel mode, report to your group's planner, never to the user (PROTOCOL.md §11).

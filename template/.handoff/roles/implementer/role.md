@@ -19,6 +19,6 @@
 
 **Done when**: all acceptance criteria (or the user's stated verification) are met with evidence, or a blocker is reported.
 
-**Suggested model**: a fast coding model.
+**Suggested model**: a fast coding model. Set the actual model and effort in the `AGENTS.md` roster.
 
 In parallel mode, report to your group's planner, never to the user (PROTOCOL.md §11).

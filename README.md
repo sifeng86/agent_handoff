@@ -5,6 +5,7 @@ A git-only handoff template for sequential work across agents (Claude Code, Code
 ## How it works
 
 - **One active agent at a time** (plus its own subagents). The work passes like a baton; git is the only channel.
+- **Model and effort per role**: set them in the optional `AGENTS.md` roster; without a setting, launchers use the tool's default model and `medium`, and state which.
 - **`.handoff/state.md` is the task card**: what the task is, the route (`Pipeline` checklist), decisions, progress, and `Relay-To`: whose turn it is.
 - **Agents judge where to hand off**: by default the next unchecked `Pipeline` item; back to whoever owns a problem; to the user for anything they can't resolve.
 - **Ask, don't guess**: any conflict, ambiguity, or uncertainty goes to the responsible role, or to the user when it's unclear who that is.
@@ -128,7 +129,7 @@ Small-fix shortcuts without a planner apply to single-task projects. In parallel
 - [`examples/pipelines.md`](examples/pipelines.md): configurable Pipeline checklists.
 - [`examples/parallel-groups/`](examples/parallel-groups/): main/art/seo coordination, review, and acceptance.
 - [`examples/jwt-walkthrough/`](examples/jwt-walkthrough/): a single-task relay across accounts and machines.
-- [`template/AGENTS.md`](template/AGENTS.md): optional agents-roster comment below the handoff block.
+- [`template/AGENTS.md`](template/AGENTS.md): fully commented optional `## Agents` roster example below the handoff block (tool, model, effort per role).
 
 ## Tool environment notes
 

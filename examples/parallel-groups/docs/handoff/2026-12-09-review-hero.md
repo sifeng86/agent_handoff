@@ -2,7 +2,7 @@
 
 Artifact: docs/handoff/2026-12-09-spec-hero.md (illustrative rev 1 → rev 2)
 Baseline: <example commit before round 1>
-Reviewer: art-reviewer (agent chosen by user)
+Reviewer: art-reviewer, Codex, default, medium (illustrative roster in README.md)
 Round: 1, then 2 on a new handoff
 Scope / not examined: hero spec and changed CSS approach; no production audit.
 

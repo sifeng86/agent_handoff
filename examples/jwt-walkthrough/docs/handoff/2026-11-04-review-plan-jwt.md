@@ -1,6 +1,6 @@
 # Review: plan-jwt
 
-Reviewer: gpt-6-astra@codex/host-2
+Reviewer: reviewer, Codex, gpt-6-astra, medium (codex/host-2)
 Artifact: docs/handoff/2026-11-04-plan-jwt.md; resolution in 2026-11-04-spec-jwt.md
 Baseline: <commit sha>
 Round: 1, then 2 and 3 on separate handoffs

@@ -17,6 +17,20 @@
 | `implementer` | `claude-sonnet-5-5@claude-a/host-3`，quota 用完後換成 `@claude-b/host-3` |
 | `auditor` | `gpt-6-astra@codex/host-2`（選配） |
 
+以下為此範例在專案 `AGENTS.md` 中的設定；模型與 effort 都是示範值。開啟各角色視窗時先選擇對應設定；換帳號仍沿用該角色的設定。
+
+```markdown
+## Agents
+<!-- - <role>[ <name>]: <tool>, <model>, <effort>
+     model: a model name, or `default` (the tool's default model); effort: low / medium / high.
+     A role with several lines (different names): the user picks one per task.
+     Parallel mode: <group>-<role> uses its own line if present, else the <role> line. -->
+- planner: Claude Code, claude-opus-5-5, high
+- reviewer: Codex, gpt-6-astra, medium
+- implementer: Claude Code, claude-sonnet-5-5, medium
+- auditor: Codex, gpt-6-astra, medium
+```
+
 ## 流程總覽
 
 | 步驟 | 誰 | 做什麼 | 交給（`Relay-To`） | 示範重點 |

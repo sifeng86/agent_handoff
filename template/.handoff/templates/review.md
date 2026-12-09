@@ -2,7 +2,7 @@
 
 Artifact: <path and revision>
 Baseline: <commit>
-Reviewer: <role, agent>
+Reviewer: <role, tool, model, effort>
 Round: <number>
 Scope / not examined: <boundaries>
 

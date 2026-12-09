@@ -9,6 +9,15 @@ This repo uses the handoff protocol in `.handoff/PROTOCOL.md`. Hard rules (detai
 5. Use `.handoff/state.md`; never create `.agent-state.md` (migrate a legacy one into it, then retire it).
 <!-- handoff:end -->
 
-<!-- Agents (optional): planner = Claude Opus (Claude Code); implementer = Codex; auditor = Gemini via agy. The user picks per review. -->
+<!--
+## Agents
+- <role>[ <name>]: <tool>, <model>, <effort>
+  model: a model name, or `default` (the tool's default model); effort: low / medium / high.
+  A role with several lines (different names): the user picks one per task; ask if none is picked.
+  Parallel mode: <group>-<role> uses its own line if present, else the <role> line.
+- planner: Claude Code, opus, high
+- implementer: Codex, gpt-6.1-sol, medium
+- auditor Neon: agy, default, medium
+-->
 
 <!-- Project-specific rules below. -->

@@ -26,5 +26,6 @@ This repo does not install its own template: progress is tracked with the global
 - One-off (report-only) roles never touch `state.md`.
 - In an installed project, only `.handoff/PROTOCOL.md`, `.handoff/GUIDE.md`, and `.handoff/wait.sh` are template-owned. Install must never overwrite existing files.
 - Agent-facing files are in English; explanations to the user are in Traditional Chinese.
+- Model and effort per role come from the project's `AGENTS.md` roster; agents never guess.
 - When PROTOCOL, a role, or the template entry files change, update `README.md`, `INSTALL.md`, `template/.handoff/GUIDE.md`, and `examples/jwt-walkthrough/` so they do not contradict it.
 - `default_instruction/` is the user's local copy of global instructions. Not part of this project; never commit it.

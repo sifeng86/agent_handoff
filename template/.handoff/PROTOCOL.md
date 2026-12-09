@@ -95,6 +95,8 @@ Plans, specs, reviews, audits, and questions go under `docs/handoff/` (unless re
 ## 9. Roles
 Each role is a folder in `.handoff/roles/`. Add one by copying `_template/`; remove one by deleting its folder. Any number of agents may play the same role over time; the role folder, not the session, carries continuity.
 
+Model and reasoning effort per role come from the project's `AGENTS.md` roster (`- <role>[ <name>]: <tool>, <model>, <effort>`; model name or `default`, effort `low` / `medium` / `high`). An agent launching another agent for a role passes its model and effort explicitly; without a line, use the tool's default model and `medium`. State the tool, model, and effort in the handoff or report; never guess. If the tool cannot take an explicit model or effort, ask the user (§0). In parallel mode, `<group>-<role>` uses its own line if present, else the `<role>` line. If several named lines match and the user has not picked one, ask (§0). Record known tool, model, and effort in result files' `Agent:` or reviews' `Reviewer:` field.
+
 ## 10. Optional: Auto Relay
 Agents take turns by themselves: each waits in its own window and wakes when its role's turn comes. Needs a remote.
 
