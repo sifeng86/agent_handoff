@@ -42,3 +42,19 @@ Outsider review of plan rev 2 against the whole project: `template/.handoff/PROT
 ## Verdict
 
 `changes-requested` (2 `major`, 1 `minor`; 0 `blocker`).
+
+## Re-review (rev 3)
+
+Date: 2026-12-09
+Reviewed baseline: `c8b670d` (diff `a00c0fa..c8b670d`)
+Scope: Narrow re-review of F1–F3 and rev 3 changes per §3.4.
+
+- **F1 (`major`)**: **Resolved.** §3.1 defines which card `main-planner` closes on `accepted`/`cancel` (reported card or named group; `main.md` only for `main`'s own task; else ask), and §5 item 3 includes the walkthrough check.
+- **F2 (`major`)**: **Resolved.** §3.1 requires `main-planner` to finish and hand back another group's active card (to its planner or `user`) in the same commit as the switch, satisfying switch check 2 with no stranded `Relay-To: main-planner`.
+- **F3 (`minor`)**: **Resolved.** §3.4 qualifies "only after `pass` / `pass with notes`" with "when the `Pipeline` has a review or audit step", and §4 lists the §11 frozen-card and board-edit exceptions for `main-planner`.
+
+No new issues introduced by the rev 3 changes.
+
+### Re-review Verdict
+
+`pass`
