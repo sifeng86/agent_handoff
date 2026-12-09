@@ -59,7 +59,7 @@ Stop the working agent before giving task-mode work to another group's planner; 
 
 When work crosses a boundary, the role asks its own planner. For example, `art-planner` hands its active card and a question file to `seo-planner`; SEO answers, records the outcome on both cards, and hands back. The active group stays art. If you give SEO work while its question is pending, it answers first, then switches. Under auto relay, if SEO's planner is not waiting, art's planner asks you to start it.
 
-Tell the group's planner `accepted` / `驗收通過` or `cancel`; for an inactive group, it checks and switches first. Acceptance makes that card `done`. You may remove a finished group's board line and card, picking a remaining active group if needed. The board stays with at least one group.
+Tell the group's planner `accepted` / `驗收通過` or `cancel`; for an inactive group, it closes only that card without switching, so the active group keeps going. Acceptance makes that card `done`. You may remove a finished group's board line and card, picking a remaining active group if needed. The board stays with at least one group.
 
 Restart auto relay windows with the prefixed roles when the second group opens: old waits exit because `state.md` became a board. Later switches keep waits alive: agents wake only for their role on the active card (including a cross-group question); a finished, changed, or removed home task stops its waits. Full rules: PROTOCOL §11.
 
