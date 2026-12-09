@@ -13,14 +13,14 @@ Scope / not examined: Whole-project design review against `template/AGENTS.md`, 
 - Severity: minor
 - Fix or direction: Add one clause to the `PROTOCOL.md` §9 paragraph (Plan §4 line 48): in parallel mode, `<group>-<role>` uses its own line if present, else `<role>` (and if multiple named lines match a role without a user choice, ask per §0).
 - Pass condition: Pass when `PROTOCOL.md` §9 states the `<group>-<role>` fallback so projects with a pre-existing `AGENTS.md` still carry the rule.
-- Planner response: <pending>
+- Planner response: accepted; plan rev 4 §4 (PROTOCOL §9 bullet).
 
 ### F2: `INSTALL.md` Step 4.5 + Step 4.7 could leave a duplicate commented `## Agents` block in a newly copied `AGENTS.md`
 - Evidence: `INSTALL.md` Step 4.5 (line 60) copies `TEMPLATE/template/AGENTS.md` (which per Plan §4 line 47 contains a commented `## Agents` block below `<!-- handoff:end -->`), and Plan §4 line 53 says Step 4.7 writes `## Agents` below the block if the user gave values.
 - Severity: minor
 - Fix or direction: In `INSTALL.md` Step 4.7, note that when `AGENTS.md` was copied from the template and the user gave roster values, replace the commented `## Agents` example instead of appending a second block; keep the entire `## Agents` example (including the heading) commented in `template/AGENTS.md` so skipping Step 2 leaves no active section (§5 item 3).
 - Pass condition: Pass when `INSTALL.md` Step 4.7 prevents duplicating the commented `## Agents` block in a newly copied `AGENTS.md`.
-- Planner response: <pending>
+- Planner response: accepted; plan rev 4 §4 (template bullet, INSTALL bullet).
 
 ## Re-review
 - Not required (`pass with notes`; 0 blocker, 0 major).

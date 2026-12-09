@@ -1,7 +1,7 @@
 # Plan: model and reasoning effort per role
 
 Date: 2026-12-09. Baseline: `7745da8`. Author: planner (Claude Opus).
-Status: rev 3 (root roster dropped: this repo does not install the template). Nothing here is implemented.
+Status: rev 4 (Neon `pass with notes`; F1, F2 applied). Nothing here is implemented.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -44,13 +44,13 @@ The `**Suggested model**` lines stay; each gets " Set the actual model and effor
 GUIDE "Running agents from scripts (headless)" names only flags verified by `--help` on the implementing machine: Codex `codex exec -m <model> -c model_reasoning_effort="<effort>"` (used on 2026-12-09); Claude Code and agy flags are added only if their `--help` shows them; otherwise GUIDE says to set the model in the tool's settings.
 
 ## 4. Doc changes
-- `template/AGENTS.md`: the roster comment becomes the commented `## Agents` section of 3.1 (grammar comment plus commented example lines).
-- PROTOCOL §9 (Roles): one short paragraph: model and effort per role come from the `AGENTS.md` roster; an agent launching another agent passes them explicitly, else the tool default and `medium`, and states which; it never guesses.
+- `template/AGENTS.md`: the roster comment becomes the `## Agents` section of 3.1, fully commented out, heading included, so a copy with no answers has no active section.
+- PROTOCOL §9 (Roles): one short paragraph: model and effort per role come from the `AGENTS.md` roster; an agent launching another agent passes them explicitly, else the tool default and `medium`, and states which; it never guesses. In parallel mode `<group>-<role>` uses its own line if present, else the `<role>` line; if several named lines match and the user has not picked one, ask (§0). (Here as well as in the `AGENTS.md` comment, because Install does not copy that comment into an existing `AGENTS.md`.)
 - Templates: `result.md` gets `Agent: <tool, model, effort>`; `review.md` `Reviewer:` becomes `<role, tool, model, effort>`.
 - Roles: the pointer sentence on `Suggested model` (3.3), five files.
 - GUIDE: filling the roster; selecting the model when opening a window; headless flags (3.4); fix the "commented example" wording.
 - README: one line in "How it works"; fix the "roster comment" wording in "Templates and examples".
-- INSTALL: Step 2 asks optionally which tool, model, and effort per chosen role; Step 4.7 writes the `## Agents` section below the block only if the user gave values. Update does not offer it; its summary mentions the roster once if the project has none.
+- INSTALL: Step 2 asks optionally which tool, model, and effort per chosen role; Step 4.7 writes the `## Agents` section below the block only if the user gave values; if `AGENTS.md` was just copied from the template, it replaces the commented example instead of adding a second section. Update does not offer it; its summary mentions the roster once if the project has none.
 - Root `AGENTS.md`: one decision line only: "Model and effort per role come from the project's `AGENTS.md` roster; agents never guess." This repo does not install the template, so it gets no roster; its "Agents" line stays as is.
 - `examples/parallel-groups/` and `examples/jwt-walkthrough/`: consistency check; add a roster to the parallel example's README if it names agents.
 
@@ -84,3 +84,10 @@ None.
 
 ### Rev 3 (2026-12-09), user input
 The user pointed out that this repo does not install agent_handoff, so it needs no roster. Dropped the root roster and §7; the root `AGENTS.md` gets only the decision line.
+
+### Neon (2026-12-09), on rev 3 (outsider), verdict `pass with notes`
+| # | Finding | Decision |
+|---|---|---|
+| F1 (minor) | `<group>-<role>` fallback lives only in the template comment, lost when `AGENTS.md` exists | Accepted (4): stated in PROTOCOL §9 too, with "ask if several named lines match". |
+| F2 (minor) | Step 4.5 copy + Step 4.7 write can leave two `## Agents` sections | Accepted (4): template section fully commented; Step 4.7 replaces it in a fresh copy. |
+No re-review needed (`pass with notes`). Rev 4 goes to the user for approval.
