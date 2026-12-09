@@ -138,3 +138,13 @@ The user asked for more templates and examples and chose all four proposed: the 
 | F5 (minor) | "INSTALL: no change" contradiction; README manual Update for `templates/`; recipe role names | Accepted (4, 5.5). |
 
 Planner acceptance (2026-12-09): reviewed every diff of `e60d959..e858b66`; own checks: wait.sh byte-identical, standing main card with wait.sh (main-planner 0 when handed a question, main-auditor 3, seo-planner 3, planner 64), no relative `examples/` link in installed files, no old verdict words. Accepted; §5 item 3 follows.
+
+§5 item 3, walkthrough (planner, 2026-12-09): handoff-practice `8ef9ae4..d05a97d`, every role played by headless Codex (gpt-6.1-sol, effort medium), checked after each step:
+- PASS: single task with insider check, auditor (`pass`, new review template), planner, implementer (`b098d0e..7806692`).
+- PASS: open parallel mode, running task to `main` by default, `main-*` roles, docs card frozen (`da4b5fa`); wait.sh main-implementer 0, main-planner 3, docs-planner 3, implementer 64.
+- PASS: coordination to main-planner recorded, `Active` unchanged; docs card `user via main-planner` (`a5b0f3c`).
+- PASS: accepting main's own task returned its standing card; main switched to docs by the recorded direction, handing to the existing `Relay-To` (`3c29594`).
+- PASS: docs-planner found work outside its scope (`__doc__`) and asked main-planner; it also raised an upstream omission on its own (§3.3) (`85946eb`); main answered with notes on its own card, unchanged Status/Relay-To (`a963b11`).
+- PASS: group task through main ended docs-planner -> main-planner -> user; `驗收通過` to main-planner closed docs, not main (`1f5f643..6f29d3d`).
+- Not run live: the planner rejecting a finding and a narrow re-review (the auditor passed with no findings; the loop was exercised in the real Neon reviews of this plan, rev 2-4); two non-main planners disagreeing and main arbitrating (covered by `examples/parallel-groups/`); opening from a task without a planner.
+- Observation: main's standing card kept the finished task's `Pipeline` checklist; the standing state should also clear `Pipeline` (and `Completed`).
