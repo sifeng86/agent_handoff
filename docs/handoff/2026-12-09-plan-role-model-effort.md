@@ -1,7 +1,7 @@
 # Plan: model and reasoning effort per role
 
 Date: 2026-12-09. Baseline: `7745da8`. Author: planner (Claude Opus).
-Status: rev 2 (Sonnet insider check resolved). Nothing here is implemented.
+Status: rev 3 (root roster dropped: this repo does not install the template). Nothing here is implemented.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -51,13 +51,13 @@ GUIDE "Running agents from scripts (headless)" names only flags verified by `--h
 - GUIDE: filling the roster; selecting the model when opening a window; headless flags (3.4); fix the "commented example" wording.
 - README: one line in "How it works"; fix the "roster comment" wording in "Templates and examples".
 - INSTALL: Step 2 asks optionally which tool, model, and effort per chosen role; Step 4.7 writes the `## Agents` section below the block only if the user gave values. Update does not offer it; its summary mentions the roster once if the project has none.
-- Root `AGENTS.md`: this repo's "Agents" line becomes a roster in the 3.1 grammar with the values the user confirms (§7); decision line: "Model and effort per role come from the roster; agents never guess."
+- Root `AGENTS.md`: one decision line only: "Model and effort per role come from the project's `AGENTS.md` roster; agents never guess." This repo does not install the template, so it gets no roster; its "Agents" line stays as is.
 - `examples/parallel-groups/` and `examples/jwt-walkthrough/`: consistency check; add a roster to the parallel example's README if it names agents.
 
 ## 5. Verification
 1. Consistency grep: `## Agents`, `effort`, `Suggested model` pointer, `Reviewer:`, `Agent:` across PROTOCOL, roles, templates, GUIDE, README, INSTALL, AGENTS, examples; one grammar everywhere.
 2. Headless check, output pasted in the planner's verify file:
-   - `codex exec -m gpt-6.1-sol -c model_reasoning_effort="medium" "<harmless prompt>"`: the run header shows `model: gpt-6.1-sol` and `reasoning effort: medium`;
+   - `codex exec -m <a model the user names> -c model_reasoning_effort="medium" "<harmless prompt>"` in a scratch project with a roster line: the run header shows that model and `reasoning effort: medium`;
    - a role without a roster line: the launcher uses the default model and `medium` and says so in its report;
    - `claude --help` and `agy --help` (where installed): the flags named in GUIDE appear; else GUIDE has no flag for that tool.
 3. Install dry run in a scratch folder: the roster question is skippable; skipping writes no section. Update dry run on a scratch clone of handoff-practice: no offer to add the section.
@@ -67,7 +67,7 @@ GUIDE "Running agents from scripts (headless)" names only flags verified by `--h
 - Model names go stale; the roster is the user's to edit and `default` always works.
 
 ## 7. Open questions for the user
-1. This repo's roster: which model and effort for planner (Opus), implementer codex, auditor Astra, auditor Neon? Proposal: planner Claude Code `claude-opus-5-5` high; implementer codex Codex `gpt-6.1-sol` medium; auditor Astra Codex `gpt-6-astra` medium; auditor Neon agy `default` medium.
+None.
 
 ## 8. Review log
 ### Sonnet (2026-12-09), on rev 1 (insider check), verdict `changes-requested`
@@ -81,3 +81,6 @@ GUIDE "Running agents from scripts (headless)" names only flags verified by `--h
 | F6 (minor) | Missing files; PROTOCOL location | Accepted (4): §9; GUIDE/README wording; examples. |
 | F7 (minor) | Mismatch rule untestable | Accepted: cut (§2). |
 | Cuts | Subagent lines; mismatch rule; tool level names; rename churn; long risks | Accepted. |
+
+### Rev 3 (2026-12-09), user input
+The user pointed out that this repo does not install agent_handoff, so it needs no roster. Dropped the root roster and §7; the root `AGENTS.md` gets only the decision line.
