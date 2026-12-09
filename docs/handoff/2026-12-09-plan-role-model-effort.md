@@ -1,7 +1,7 @@
 # Plan: model and reasoning effort per role
 
 Date: 2026-12-09. Baseline: `7745da8`. Author: planner (Claude Opus).
-Status: rev 4, implemented (`5ec622c`, fix `0779e22`) and accepted by the planner; awaiting user acceptance.
+Status: rev 4, implemented and accepted by the user (2026-12-09).
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -99,3 +99,5 @@ Planner checks:
 - §5.2: `codex exec -m gpt-6.1-sol -c 'model_reasoning_effort="medium"'`: header `model: gpt-6.1-sol`, `reasoning effort: medium`; without `-m`: tool default, `reasoning effort: medium`. `claude --help` shows `--model`, `--effort`; `claude -p --model haiku --effort low` ran on `claude-haiku-5-5`. agy not installed here: GUIDE gives no flag for it.
 - §5.3: `template/AGENTS.md` has no active `## Agents` outside comments, so a copy with Step 2.4 skipped adds no section; Step 4.7 writes only given values and replaces the commented example; Update step 4 never offers it. Checked by reading the steps, not by a full agent-run install.
 - §5.4: parallel fallback stated in PROTOCOL §9, template comment, and the parallel example (`art-implementer` -> `implementer`).
+
+User acceptance: "驗收通過" (2026-12-09).
