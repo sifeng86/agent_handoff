@@ -1,7 +1,7 @@
 # Plan: the `main` group, flexible review routes, and the review loop
 
 Date: 2026-12-09. Baseline: `46e6b17`. Author: planner (Claude Opus).
-Status: rev 4 (adds E: templates and examples; rev 3 passed Neon's re-review). Nothing here is implemented.
+Status: rev 5 (Neon re-review of rev 4: `pass with notes`; notes applied). Waiting for user approval. Nothing here is implemented.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -59,7 +59,7 @@ Formats that agents must follow go into the installed template (short); full wor
   - `question.md`: question, context, options with trade-offs, the asker's recommendation, answer (filled by the receiver), decision.
   - `spec.md`: goal, scope / out of scope, acceptance criteria, verification commands, stop conditions, insider-check log, review log.
   Roles' `Outputs` lines point to the matching template ("use `.handoff/templates/<name>.md`").
-- **Pipeline recipes, not installed**: `examples/pipelines.md`, copy-ready `Pipeline:` checklists, each with one line on when to use it: standard (insider check + auditor); no auditor; insider check by another agent; a specific auditor; high-risk (code reviewed too); small fix; design only; a group task given through `main-planner`. README and GUIDE "Common pipelines" link to it instead of growing.
+- **Pipeline recipes, not installed**: `examples/pipelines.md`, copy-ready `Pipeline:` checklists, each with one line on when to use it: standard (insider check + auditor); no auditor; insider check by another agent; a specific auditor; high-risk (code reviewed too); small fix; design only; a group task given through `main-planner`. README and GUIDE "Common pipelines" link to it instead of growing; GUIDE is installed, so it names it as "`examples/pipelines.md` in the agent_handoff repo" with the repo URL, never a relative link.
 - **Parallel-groups example, not installed**: `examples/parallel-groups/` in the style of `jwt-walkthrough`: `README.md` (scenario: a website with `main`, `art`, `seo`), `steps.md` (one round: open parallel mode, give `art` work through `main-planner`, an art implementer's cross-group question, planners disagree, `main-planner` arbitrates, a review round with fix + pass condition and a narrow re-review ending in `pass`, acceptance through `main-planner`), and the files it creates: the board, `cards/main.md` (standing), `cards/art.md`, `cards/seo.md`, a question file, a review file using the template.
 - **Agents roster, installed as an optional example**: below the handoff block in `template/AGENTS.md`, a commented example the user may fill in: `<!-- Agents (optional): planner = Claude Opus (Claude Code); implementer = Codex; auditor = Gemini via agy. The user picks per review. -->`. GUIDE says where to write it.
 - **`examples/jwt-walkthrough/`**: its review and audit files are rewritten in the new finding format (fix, pass condition, verdict) so the old example does not teach the old format.
@@ -69,9 +69,9 @@ Formats that agents must follow go into the installed template (short); full wor
 - Roles: planner (3.2 default route; 3.4 reply per finding and re-review until pass; the parallel-mode line points to §11 for `main`); auditor and reviewer (3.4, one shared vocabulary); implementer (3.3 observations, one line).
 - template/AGENTS.md rule 2: "check the task and say what upstream missed" (short).
 - GUIDE: "Parallel tasks" rewritten around `main`; review routes are your choice; how the review loop ends.
-- README: "How it works" parallel line mentions `main`; one line that routes are configurable. INSTALL: no change (its board note already covers `<group>-<role>`).
+- README: "How it works" parallel line mentions `main`; one line that routes are configurable.
 - Root AGENTS.md: project decisions: "`main` coordinates all groups and owns unassigned work"; "findings carry a fix and a pass condition; re-reviews are narrow".
-- Templates and examples (3.5): new `template/.handoff/templates/` (4 files), `examples/pipelines.md`, `examples/parallel-groups/`; the AGENTS roster comment; jwt-walkthrough review/audit files in the new format; INSTALL Step 4.2 copies `templates/`, Update step 3 diffs it like roles; README "Templates and examples" list (one line each).
+- Templates and examples (3.5): new `template/.handoff/templates/` (4 files), `examples/pipelines.md`, `examples/parallel-groups/`; the AGENTS roster comment; jwt-walkthrough review/audit files in the new format; INSTALL Step 4.2 copies `templates/`, Update step 3 diffs it like roles; README manual Update adds a `diff -ru` for `templates/`; README "Templates and examples" list (one line each).
 
 ## 5. Verification
 1. Consistency grep: `main`, `main-planner`, §11, "pass condition", "re-review", "Observations", and every reviewer/auditor/planner description (roles, PROTOCOL, GUIDE, README, INSTALL, AGENTS, example); no text still says the auditor route is mandatory or that the user talks only to group planners without the direct-contact exception.
@@ -87,7 +87,7 @@ Formats that agents must follow go into the installed template (short); full wor
    - a review round: the auditor gives a fix and pass condition per finding; the planner rejects one with a reason; the re-review checks only open findings and changes; the auditor passes; only then the implementer starts;
    - an implementer notices something upstream missed and reports it as an observation without expanding scope.
 4. Single-task projects: §3.3 and §3.4 apply; nothing else changes.
-5. Templates and examples: every template field matches the rules it serves (grep: severity and verdict words, "pass condition", "Observations"); every role `Outputs` line points to an existing template; each recipe in `examples/pipelines.md` uses only default role names and ends with `user`; `examples/parallel-groups/` files agree with §11 (board format, standing `main` card, `Relay-To` at each step) checked step by step; an install dry run in a scratch folder (follow INSTALL Step 4) copies `templates/`, and an Update dry run on handoff-practice offers the new templates without overwriting anything.
+5. Templates and examples: every template field matches the rules it serves (grep: severity and verdict words, "pass condition", "Observations"); every role `Outputs` line points to an existing template; each recipe in `examples/pipelines.md` uses only default role names (or `<group>-<role>` / `main-planner` in the parallel recipe) and ends with `user`; GUIDE has no relative link to `examples/`; `examples/parallel-groups/` files agree with §11 (board format, standing `main` card, `Relay-To` at each step) checked step by step; an install dry run in a scratch folder (follow INSTALL Step 4) copies `templates/`, and an Update dry run on handoff-practice offers the new templates without overwriting anything.
 
 ## 6. Risks
 - More text in PROTOCOL. Mitigation: short lines; `main` reuses existing group rules.
@@ -123,3 +123,9 @@ Re-review (rev 3, `9d21acb`): F1–F3 resolved, no new issues, verdict `pass`.
 
 ### Rev 4 (2026-12-09), user input
 The user asked for more templates and examples and chose all four proposed: the parallel-groups example, pipeline recipes, document templates installed into projects, and an agents-roster example. Added E (§1), §3.5, doc changes, and verification item 5. Scope grew after the auditor's `pass`, so §3.5 goes to a narrow re-review.
+
+### Auditor Neon (2026-12-09), re-review of rev 4, verdict `pass with notes`
+| # | Finding | Decision |
+|---|---|---|
+| F4 (minor) | Installed GUIDE must not link relatively to `examples/` | Accepted (3.5, 5.5). |
+| F5 (minor) | "INSTALL: no change" contradiction; README manual Update for `templates/`; recipe role names | Accepted (4, 5.5). |
