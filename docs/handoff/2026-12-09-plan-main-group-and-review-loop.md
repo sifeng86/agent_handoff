@@ -136,3 +136,5 @@ The user asked for more templates and examples and chose all four proposed: the 
 |---|---|---|
 | F4 (minor) | Installed GUIDE must not link relatively to `examples/` | Accepted (3.5, 5.5). |
 | F5 (minor) | "INSTALL: no change" contradiction; README manual Update for `templates/`; recipe role names | Accepted (4, 5.5). |
+
+Planner acceptance (2026-12-09): reviewed every diff of `e60d959..e858b66`; own checks: wait.sh byte-identical, standing main card with wait.sh (main-planner 0 when handed a question, main-auditor 3, seo-planner 3, planner 64), no relative `examples/` link in installed files, no old verdict words. Accepted; §5 item 3 follows.
