@@ -1,7 +1,7 @@
 # Plan: the `main` group, flexible review routes, and the review loop
 
 Date: 2026-12-09. Baseline: `46e6b17`. Author: planner (Claude Opus).
-Status: rev 5 (Neon re-review of rev 4: `pass with notes`; notes applied). Waiting for user approval. Nothing here is implemented.
+Status: rev 5, implemented and accepted by the user (2026-12-09).
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -150,3 +150,5 @@ Planner acceptance (2026-12-09): reviewed every diff of `e60d959..e858b66`; own 
 - Observation: main's standing card kept the finished task's `Pipeline` checklist; the standing state should also clear `Pipeline` (and `Completed`).
 
 Standing-card fix (2026-12-09): implementer codex `e192e00` (PROTOCOL §11 Main, GUIDE): standing state also clears `Pipeline` and `Completed`. Planner reviewed the diff: accepted. Practice groups closed in handoff-practice `c081f77`.
+
+**User acceptance (2026-12-09)**: accepted.
