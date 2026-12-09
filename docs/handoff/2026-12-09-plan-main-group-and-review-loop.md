@@ -1,7 +1,7 @@
 # Plan: the `main` group, flexible review routes, and the review loop
 
 Date: 2026-12-09. Baseline: `46e6b17`. Author: planner (Claude Opus).
-Status: rev 3 (auditor Neon's review of rev 2 resolved). Nothing here is implemented.
+Status: rev 3 (auditor Neon: pass on re-review). Waiting for user approval. Nothing here is implemented.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -104,3 +104,4 @@ None.
 | F1 (major) | `accepted` to `main-planner` would reset `main`'s card, not the gathered group's | Accepted (3.1): it closes the card it reported, or the named group; `main`'s own card only for main's own task; else ask. Case extended (5.3). |
 | F2 (major) | Switching while holding another group's card fails switch check 2 | Accepted (3.1): hand that card back first, same commit. |
 | F3 (minor) | §11 frozen/board-edit exceptions; "only after pass" needs a pipeline qualifier | Accepted (3.4, 4). |
+Re-review (rev 3, `9d21acb`): F1–F3 resolved, no new issues, verdict `pass`.
