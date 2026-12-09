@@ -219,3 +219,4 @@ Implementer codex: `46bfdf7..67389fa`, fixes `79be76b`. The planner reviewed eve
 
 ### Rev 8 (2026-12-09), user decision after the walkthrough
 The walkthrough showed that `accepted` to an inactive group's planner moved `Active` to the finished group and froze the group that was working. The user approved: `accepted` / `cancel` on an inactive group close only that card, without a switch (a second exception to "frozen"; Sonnet's rev 5 cut, then kept). `wait.sh` is unchanged: a `done` home card already exits 4. Changes: PROTOCOL §11 (chain of command, frozen exception), GUIDE "Parallel tasks"; the matching §5.2 case.
+Rev 8 implemented by implementer codex (`30182e9`, report `f9a05fb`); the planner reviewed the diff (PROTOCOL §11, GUIDE; no other text said accepting switches) and reran the check: inactive `b` card `done` upstream, `wait.sh b-planner` 4, `wait.sh a-implementer` 0. Accepted. Practice groups closed in handoff-practice `9f4464c`.
