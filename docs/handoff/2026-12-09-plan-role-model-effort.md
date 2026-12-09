@@ -1,7 +1,7 @@
 # Plan: model and reasoning effort per role
 
 Date: 2026-12-09. Baseline: `7745da8`. Author: planner (Claude Opus).
-Status: rev 4 (Neon `pass with notes`; F1, F2 applied). Nothing here is implemented.
+Status: rev 4, implemented (`5ec622c`, fix `0779e22`) and accepted by the planner; awaiting user acceptance.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -91,3 +91,11 @@ The user pointed out that this repo does not install agent_handoff, so it needs 
 | F1 (minor) | `<group>-<role>` fallback lives only in the template comment, lost when `AGENTS.md` exists | Accepted (4): stated in PROTOCOL §9 too, with "ask if several named lines match". |
 | F2 (minor) | Step 4.5 copy + Step 4.7 write can leave two `## Agents` sections | Accepted (4): template section fully commented; Step 4.7 replaces it in a fresh copy. |
 No re-review needed (`pass with notes`). Rev 4 goes to the user for approval.
+
+## 9. Implementation and planner acceptance (2026-12-09)
+Implementer codex (Codex, gpt-6.1-sol, medium, headless): `5ec622c`; one fix round (`23b908f` -> `0779e22`): GUIDE named one machine's missing tools instead of verified flags.
+Planner checks:
+- §5.1: diff reviewed file by file; one grammar across PROTOCOL §9, template, GUIDE, examples, INSTALL; five role pointers; `Agent:` / `Reviewer:` fields.
+- §5.2: `codex exec -m gpt-6.1-sol -c 'model_reasoning_effort="medium"'`: header `model: gpt-6.1-sol`, `reasoning effort: medium`; without `-m`: tool default, `reasoning effort: medium`. `claude --help` shows `--model`, `--effort`; `claude -p --model haiku --effort low` ran on `claude-haiku-5-5`. agy not installed here: GUIDE gives no flag for it.
+- §5.3: `template/AGENTS.md` has no active `## Agents` outside comments, so a copy with Step 2.4 skipped adds no section; Step 4.7 writes only given values and replaces the commented example; Update step 4 never offers it. Checked by reading the steps, not by a full agent-run install.
+- §5.4: parallel fallback stated in PROTOCOL §9, template comment, and the parallel example (`art-implementer` -> `implementer`).
