@@ -78,6 +78,14 @@ Plan: 2026-12-09-plan-role-model-effort.md rev 4
 - Command: `git diff --exit-code -- .agent-state.md docs/handoff/2026-12-09-plan-role-model-effort.md template/.handoff/wait.sh`
 - Real output: none, exit 0; these files remain unchanged.
 
+### Follow-up: headless guidance correction (2026-12-09)
+- Per `2026-12-09-relay-implementer-model-effort-fix.md`, replaced the machine-specific GUIDE bullet with separate Claude Code and agy guidance; removed the Codex verification date note.
+- Planner-supplied evidence: `claude --help` lists `--model <model>` and `--effort <level>`; `claude -p --model haiku --effort low --output-format json "Reply with the word OK only."` used `claude-haiku-5-5`. The planner also verified Codex runs with explicit/default models and `medium` effort. These runs were not repeated by the implementer; earlier availability notes describe only the implementer's PATH. agy flags remain unverified.
+- Command: `sed -n '91,99p' template/.handoff/GUIDE.md`
+- Real output: separate Codex, Claude Code, and agy bullets; Claude Code uses `--model` and `--effort`, omitting `--model` for `default`; no machine-specific availability or dated verification notes. Exit 0.
+- Command: `git diff --check`
+- Real output: none, exit 0.
+
 ## Known gaps
 - Planner owns plan §5.2 (live headless/default-model checks) and §5.3 (Install/Update dry runs); neither was run by the implementer.
 - Claude Code and agy are not installed on this machine; their model/effort flags remain unverified.

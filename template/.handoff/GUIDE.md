@@ -93,5 +93,6 @@ If you run agents from scripts or schedules (`claude -p`, `codex exec`, `agy -p`
 
 The launcher reads the roster and passes model and effort explicitly, or uses the tool's default model and `medium` if the role has no line. It states the tool, model, and effort in its handoff or report. If the tool cannot take an explicit setting, ask the user.
 
-- Codex: `codex exec -m <model> -c 'model_reasoning_effort="<effort>"' "<prompt>"`. For `default`, omit `-m` to use the tool's default model; still pass effort with `-c`. `--model` and `--config` were verified with `codex exec --help` on 2026-12-09.
-- Claude Code and agy were not installed on the implementing machine, so their model/effort flags were not verified. Set the model and effort in each tool's settings; a launcher unable to pass them explicitly asks the user before running.
+- Codex: `codex exec -m <model> -c 'model_reasoning_effort="<effort>"' "<prompt>"`. For `default`, omit `-m` to use the tool's default model; still pass effort with `-c`.
+- Claude Code: `claude -p --model <model> --effort <effort> "<prompt>"`; for `default`, omit `--model`.
+- agy: no model/effort flag verified; set them in agy's settings. A launcher that cannot pass them explicitly asks the user.
