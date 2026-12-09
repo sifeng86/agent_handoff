@@ -1,7 +1,7 @@
 # Plan: the `main` group, flexible review routes, and the review loop
 
 Date: 2026-12-09. Baseline: `46e6b17`. Author: planner (Claude Opus).
-Status: rev 1. Nothing here is implemented.
+Status: rev 2 (Sonnet insider check resolved). Nothing here is implemented.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -22,14 +22,15 @@ D. **The review loop converges.** The auditor (and reviewer) gives a fix or dire
 
 ### 3.1 The `main` group (PROTOCOL §11)
 - **Board**: `main` is always on the board, never removed. Its line: `- main: planner main-planner; scope: coordination of all groups, and everything no other group's scope covers`.
-- **Opening parallel mode** (today §11 "Opening a second group"): the existing card and roles become `main` (`cards/main.md`, `main-<role>`), unless the user names another group for the running task; then `main` is created as well, with a `main-planner` and an `idle` card. The "no planner: create one" rule stays.
+- **Main's card is a standing card**: when `main` has no task of its own it reads `Task: Coordinate groups`, `Status: handoff`, `Relay-To: user`, `Next action: waiting for the user`. It is never `idle` or `done` (so `wait.sh main-<role>` does not exit 4). When the user accepts or cancels a task of `main`'s own, the card returns to this standing state instead of `done`; a new own task replaces the `Task` line (main's waiting windows exit 4 and restart, as for any new task).
+- **Opening parallel mode** (today §11 "Opening a second group"): the running task goes to the group the user names, default `main` (`cards/main.md`, `main-<role>`). If it goes to another group, `main` is created as well, with `main-planner` and a standing card. The "no planner: create one" rule stays.
 - **Ownership**: work that fits no group's scope, or spans several, belongs to `main`. A planner that finds such work asks `main-planner` (cross-group question).
 - **Talking to planners**: the user's default contact is `main-planner`. Direct work to another group's planner is still allowed (today's rule). Non-planner roles still report only to their own planner.
-- **Switching**: as today, on the user's word; or by `main-planner` when a recorded user direction says so (a `Decisions` line on `main`'s card, e.g. "- 2026-12-09 user: finish SEO before art"). `main-planner` runs the same switch checks (§11 "Switching") and tells the user. Other planners never switch on their own.
-- **Cross-group questions**: unchanged (planner to planner). If the two planners disagree, or it is about priority, the asking planner hands the active card to `main-planner`, which decides or hands off to `user`. A question already involving `main` goes to `user` when they disagree.
+- **Coordination does not switch**: instructions to `main-planner` about coordination (priorities, directions, ownership, status questions) do not change `Active`. It records them as `Decisions` on its own card and acts (answering, editing board scopes). Only work in `main`'s own scope switches to `main`, as for any group.
+- **Switching**: as today, on the user's word; or by `main-planner` when a recorded user direction says so (a `Decisions` line on `main`'s card, e.g. "- 2026-12-09 user: finish SEO before art"). `main-planner` may switch only while it holds the active card (it was handed to it) or the working agent has stopped; it runs the switch checks, uses the "continue" branch (hands to the target card's existing `Relay-To`, never does that group's work), and tells the user. Other planners never switch on their own.
+- **Cross-group questions**: unchanged (planner to planner). If the two planners disagree, or it is about priority, the asking planner hands the active card to `main-planner`. It decides, records the decision on the active card and as a `Decisions` line on both planners' cards (or its own, if `main` is one of the two), and hands back; if it needs the user (priority, scope, or `main` is itself one of the disagreeing groups), it hands off to `user`.
 - **Coordination is not main's own task**: when `main-planner` answers or arbitrates, it works on the card handed to it (today's cross-group rule) and may add `Decisions` / `Next action` notes to its own card; it does not move its own card's `Status` or `Relay-To`.
-- **Finishing a group's task**: the group's planner verifies; if the user gave the task through `main-planner`, the pipeline ends `... -> <g>-planner -> main-planner -> user` (main gathers and reports); if the user gave it directly to that planner, it ends `... -> <g>-planner -> user`.
-- **Project auditor**: `main-auditor` is the default outsider for all groups (whole-project view). Groups may have their own auditor; the user picks per review.
+- **Finishing a group's task** (user decision): the group's planner verifies. If the user gave the task through `main-planner` (recorded as `- <date> user via main-planner: ...` in that group's `Decisions`), the pipeline ends `... -> <g>-planner -> main-planner -> user` (main gathers and reports); if the user gave it directly to that planner, it ends `... -> <g>-planner -> user`. §11 "Chain of command" is rewritten to say both. `accepted` still goes to whichever planner the user tells.
 
 ### 3.2 Review routes are configurable (PROTOCOL §4 `Pipeline`, planner role)
 - The standard route stays the default: `planner (spec + insider check) -> auditor -> planner -> implementer -> planner -> user`.
@@ -39,36 +40,36 @@ D. **The review loop converges.** The auditor (and reviewer) gives a fix or dire
 ### 3.3 Every role checks and thinks (PROTOCOL §0 and §3 step 5)
 Today §3 step 5 only asks "clear, consistent, enough to finish?". Extend it:
 - Also judge whether the task makes sense: does it reach its goal; is there logic, a case, or an impact upstream missed?
-- Blocking problems: ask before starting (as today). Non-blocking ones: say them in the handoff or result file under "Observations", with a suggestion; do not silently fix or expand scope.
+- Blocking problems: ask before starting (as today). Non-blocking ones: write them under "Observations" in your result or handoff file, with a suggestion; do not silently fix or expand scope. The receiver answers each observation (accept, defer, reject) at its next handoff.
 - One line in §0 ("Ask, don't guess"): "Don't only follow the checklist: if something upstream looks wrong or missing, say so."
 
 ### 3.4 Findings carry a fix; the review loop converges (auditor, reviewer, planner roles; PROTOCOL §6)
-- **Every finding** (auditor and reviewer): problem, evidence, severity, a **concrete fix or direction**, and a **pass condition** ("approve when ..."). A finding without a fix is a question, and is marked as one.
-- **Severity decides blocking**: only P1 / P2 (`blocker` / `major`) block; P3 / `minor` are notes the planner may accept or defer.
-- **Verdict**: `pass`, `pass with notes`, or `changes required`.
+- **Every finding** (auditor and reviewer): problem, evidence, severity, a **concrete fix or direction**, and a **pass condition** ("pass when ..."). A finding without a fix is a question, and is marked as one.
+- **One vocabulary for both roles**: severity `blocker` / `major` / `minor`; only `blocker` and `major` block, `minor` is a note the planner may accept or defer. Verdict `pass`, `pass with notes`, or `changes-requested` (the reviewer's `approve` becomes `pass`).
 - **Planner's reply**: for each finding, accept, accept with a different fix, or reject, with a reason; then hand back to the same auditor for a re-review.
-- **Re-review is narrow**: the auditor checks only its open findings and what changed since its last report. New findings in a re-review only for problems the changes introduced, or a P1. A rejected finding: the auditor accepts the reason or keeps it with a counter-argument.
-- **Ending the loop**: the implementer starts only after the auditor's `pass` / `pass with notes`. If the same finding is still disputed after one exchange (the auditor keeps it after the planner's reason), it goes to `user` (today's §6 "same issue comes back a second time").
-- The reviewer's "one review pass per handoff" stays; its re-review is a new handoff with the same narrow scope.
+- **Re-review is narrow** (auditor and reviewer): only the open findings and what changed since the last report. New findings in a re-review only for problems the changes introduced, or a `blocker`. A rejected finding: accept the reason, or keep it with a counter-argument. The reviewer's "one pass per handoff" stays: each re-review is a new handoff.
+- **Ending the loop**: the implementer starts only after `pass` / `pass with notes`. The planner (not the auditor) hands off to `user` when: the same finding gets `changes-requested` a second time in a row (after the planner rejected it or fixed it differently), or a third review round still has an open `blocker` / `major`. This is today's §6 "same issue comes back a second time", made countable.
 
 ## 4. Doc changes
 - PROTOCOL: §0 one line (3.3); §3 step 5 (3.3); §6 review loop in short (3.4: fix and pass condition, narrow re-review, dispute to user); §11 `main` (3.1).
-- Roles: planner (3.2 default route; 3.4 reply per finding and re-review until pass; in parallel mode `main-planner` duties in one line pointing to §11); auditor and reviewer (3.4); implementer (3.3 observations, one line).
+- Roles: planner (3.2 default route; 3.4 reply per finding and re-review until pass; the parallel-mode line points to §11 for `main`); auditor and reviewer (3.4, one shared vocabulary); implementer (3.3 observations, one line).
 - template/AGENTS.md rule 2: "check the task and say what upstream missed" (short).
 - GUIDE: "Parallel tasks" rewritten around `main`; review routes are your choice; how the review loop ends.
-- README: "How it works" parallel line mentions `main`; default roles table and pipelines note that routes are configurable.
-- INSTALL: Update step 3 note mentions `main-<role>`.
+- README: "How it works" parallel line mentions `main`; one line that routes are configurable. INSTALL: no change (its board note already covers `<group>-<role>`).
 - Root AGENTS.md: project decisions: "`main` coordinates all groups and owns unassigned work"; "findings carry a fix and a pass condition; re-reviews are narrow".
 - `examples/jwt-walkthrough/`: consistency check only.
 
 ## 5. Verification
 1. Consistency grep: `main`, `main-planner`, §11, "pass condition", "re-review", "Observations", and every reviewer/auditor/planner description (roles, PROTOCOL, GUIDE, README, INSTALL, AGENTS, example); no text still says the auditor route is mandatory or that the user talks only to group planners without the direct-contact exception.
-2. `wait.sh`: unchanged; one run with a board that has `main`: `wait.sh main-planner` wakes on `main`'s card, `wait.sh planner` exits 64.
+2. `wait.sh`: unchanged; scratch runs with a board that has `main`: a freshly opened standing `main` card (`handoff` to `user`): `wait.sh main-planner` neither wakes nor exits; a cross-group question to `main-planner` on another group's active card wakes it (0); `wait.sh main-auditor` starts (no 64); `wait.sh planner` exits 64.
 3. Walkthrough on handoff-practice (headless Codex per role, as on 2026-12-09):
-   - open parallel mode: the running task becomes `main` (card and `main-*` roles), a second group `docs` is created;
+   - open parallel mode: the running task becomes `main` (card and `main-*` roles), a second group `docs` is created; once more from a task without a planner (`main-planner` is created);
+   - a coordination instruction to `main-planner` (e.g. a priority) is recorded and does not change `Active`;
    - a group planner finds unassigned work and asks `main-planner`; `main-planner` takes it into `main`;
    - two planners disagree (prompted) and the card goes to `main-planner`, which decides;
-   - `main-planner` switches by a recorded user direction, and tells the user;
+   - `main-planner`, holding the active card, switches by a recorded user direction with the "continue" branch, and tells the user;
+   - a group task given through `main-planner` ends `<g>-planner -> main-planner -> user`;
+   - accepting `main`'s own task returns its card to the standing state, not `done`;
    - a review round: the auditor gives a fix and pass condition per finding; the planner rejects one with a reason; the re-review checks only open findings and changes; the auditor passes; only then the implementer starts;
    - an implementer notices something upstream missed and reports it as an observation without expanding scope.
 4. Single-task projects: §3.3 and §3.4 apply; nothing else changes.
@@ -82,3 +83,17 @@ Today §3 step 5 only asks "clear, consistent, enough to finish?". Extend it:
 None.
 
 ## 8. Review log
+### Sonnet (2026-12-09), on rev 1 (insider check)
+| # | Finding | Decision |
+|---|---|---|
+| F1 (P1) | An idle/done `main` card makes `main-*` waits exit 4 | Accepted (3.1): standing card, never `idle`/`done`. Case added (5.2). |
+| F2 (P1) | Talking to `main-planner` would switch to `main` | Accepted (3.1): coordination does not switch. Case added. |
+| F3 (P2) | How `main-planner` switches | Accepted (3.1): only while holding the active card or after the agent stopped; "continue" branch. |
+| F4 (P2) | Finishing through main conflicts with §11 | Partly: the main hop is the user's decision, kept; recorded as `user via main-planner`; §11 rewritten to state both endings. |
+| F5 (P2) | Loop end and dispute counting | Accepted (3.4): second `changes-requested` on a finding, or a third round with open blocker/major, goes to `user` through the planner. |
+| F6 (P2) | Mixed severity and verdict terms | Accepted (3.4): `blocker`/`major`/`minor`; `pass`/`pass with notes`/`changes-requested`. |
+| F7 (P2) | Where main's arbitration is recorded | Accepted (3.1). |
+| F8 (P3) | Observations can be lost | Accepted (3.3): the receiver answers each at its next handoff. |
+| F9 (P3) | Opening branch confusing | Accepted (3.1). |
+| F10 (P3) | Missing cases | Accepted (5.2, 5.3). `main` is never removed, already stated. |
+| Cuts | `main-auditor` default; planner duty line; README/INSTALL lines; separate reviewer rule | Accepted. |
