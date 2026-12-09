@@ -58,3 +58,34 @@ No new issues introduced by the rev 3 changes.
 ### Re-review Verdict
 
 `pass`
+
+## Re-review (rev 4)
+
+Date: 2026-12-09
+Reviewed baseline: `a6808b9` (diff `9d21acb..a6808b9`)
+Scope: Narrow re-review of rev 4 additions (§1 E, §3.5, §4, §5 item 5, §8 "Rev 4") from a whole-project perspective.
+
+### Whole-project check
+- **Installed vs. not installed**: Making `template/.handoff/templates/` project-owned (copied by INSTALL Step 4.2, offered without overwriting in Update step 3) fits the template-owned rule (`PROTOCOL.md`, `GUIDE.md`, `wait.sh` only) and `README.md` manual install (`cp -r template/.handoff "$P/"`).
+- **Vocabulary alignment**: All four templates (`review.md`, `result.md`, `question.md`, `spec.md`) match §3.3 and §3.4 exactly with no second vocabulary.
+- **Simplicity**: Scope matches the user's explicit selection in §8; keeping worked examples in `examples/` (uninstalled) keeps installed projects lean.
+
+### Findings
+
+#### F4 — `minor`: `GUIDE.md` (installed) must not use a relative link to `examples/pipelines.md` (not installed)
+
+- **Problem**: §3.5 line 62 marks `examples/pipelines.md` as not installed, yet says "`README` and `GUIDE` 'Common pipelines' link to it". Because `template/.handoff/GUIDE.md` is installed into `PROJECT/.handoff/GUIDE.md`, a relative path to `examples/pipelines.md` would be broken in every installed project.
+- **Evidence**: Plan §3.5 line 62 vs. `INSTALL.md` Step 4.3 (copies `GUIDE.md` into `PROJECT/.handoff/`).
+- **Fix or direction**: In `template/.handoff/GUIDE.md`, link to `examples/pipelines.md` via its full repository URL (`https://github.com/sifeng86/agent_handoff/blob/main/examples/pipelines.md`, matching `README.md` line 29) or name it as "`examples/pipelines.md` in the `agent_handoff` repo".
+- **Pass condition**: Pass when `GUIDE.md` uses a repo URL or non-relative reference to `examples/pipelines.md` (minor: apply during implementation).
+
+#### F5 — `minor`: §4 `INSTALL: no change` contradiction, `README.md` manual Update `templates/` diff, and §5 item 5 wording
+
+- **Problem**: (1) §4 line 72 still says `INSTALL: no change`, contradicting §4 line 74 (`INSTALL Step 4.2 copies templates/, Update step 3 diffs it like roles`); `README.md` manual Update (`diff -ru template/.handoff/roles ...`) should also add `templates/`. (2) §5 item 5 says every recipe in `examples/pipelines.md` uses only default role names, whereas §3.5 includes a parallel recipe using `<group>-<role>` and `main-planner`.
+- **Evidence**: Plan §4 lines 72 vs. 74; `README.md` line 69; Plan §3.5 line 62 vs. §5 item 5 line 90.
+- **Fix or direction**: Drop `INSTALL: no change` on §4 line 72, add `README.md` manual Update `diff` for `templates/` on line 74, and qualify §5 item 5 with "(or `<group>-<role>` / `main-planner` for the parallel recipe)".
+- **Pass condition**: Pass when §4 has no `INSTALL` contradiction, `README.md` manual Update covers `templates/`, and §5 item 5 matches §3.5 (minor: apply directly).
+
+### Re-review Verdict (rev 4)
+
+`pass with notes` (0 `blocker`, 0 `major`, 2 `minor`).
