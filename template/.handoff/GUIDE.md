@@ -25,24 +25,20 @@ These are single-task shortcuts. In parallel mode, give work and acceptance to t
 | Let agents take turns by themselves | `接手，自動接力` in the window that works now; `<role>，自動接力` in each other window |
 
 ## Common pipelines
-- Small fix: implementer → user
-- Small fix with review: implementer → reviewer → user
-- Standard feature: planner (spec + insider check) → auditor → planner → implementer → planner → user
-- Analysis only: planner (spec + insider check) → auditor → planner → user
-- One-off independent check: auditor reports to user (through the planner in parallel mode), without taking over the card
+The default is planner (spec + insider check) → auditor → planner → implementer → planner → user. You choose the insider checker (any agent/model), which auditor, or no auditor per task. Copy-ready checklists: `examples/pipelines.md` in the [agent_handoff repo](https://github.com/sifeng86/agent_handoff). A one-off audit reports to you (through the planner in parallel mode) without taking over the card.
 
 Without a planner, your instruction is the spec: say what to change, the expected behavior, and how to check it.
 
-Shortcuts without a planner apply to single-task projects. In parallel mode, prefix role names with `<group>-` and end each pipeline with that group's planner, then you.
+Shortcuts without a planner apply to single-task projects. In parallel mode, prefix role names with `<group>-`; end with that group's planner, then `main-planner` for tasks given through main, then you.
 
 | Role | Job |
 |---|---|
-| planner | Plan and spec; arrange an insider check (subagent if available, otherwise reviewer), fix findings, get auditor review and revise, then verify implementation |
+| planner | Plan and spec; arrange the configured checks (default: insider check, then auditor), resolve findings, then verify implementation |
 | reviewer | Insider: check an artifact against its own inputs |
 | implementer | Check and implement the spec; report verification results |
 | auditor | Outsider: read the whole project and review what the task changes elsewhere; report to the assigning role, normally the planner |
 
-The planner records a decision for each finding; you see the auditor's report with those decisions. A one-off audit only delivers a report and leaves the task card alone.
+Each finding carries evidence, severity (`blocker` / `major` / `minor`), a fix or direction, and a pass condition. The planner answers each with a reason and returns to the same reviewer/auditor. Re-review covers open findings and changes; new findings only for introduced problems or a `blocker`. Configured reviews must end `pass` / `pass with notes` before implementation. The planner asks you if the same finding gets `changes-requested` twice after rejection or a different fix, or round three still has an open `blocker` / `major`. Minor findings may be accepted or deferred. Every role also reports non-blocking upstream omissions under `Observations`, with a suggestion; the receiver answers each at its next handoff.
 
 ## Typical situations
 - **Quota ran out / switching provider or machine**: stop the current agent, open another one in the same project, and say `接手`. It pulls from git and continues. Old machine still reachable? First ask an agent there to commit `wip` and push, or that work stays behind.
@@ -51,15 +47,15 @@ The planner records a decision for each finding; you see the auditor's report wi
 - **Two agents at once**: don't. Stop one before starting another.
 
 ## Parallel tasks
-Opt in when you want a second task open: approve each group's name (no `-`), planner, and scope. The agent moves the existing card into `.handoff/cards/<group>.md`, prefixes its role folders (keeping their memory), and makes `.handoff/state.md` a board with one `Active` group. The new card waits for its planner. To add another group later, approve its names and scope; existing groups stay as they are.
+Opt in when you want a second task open: approve each group's name (no `-`), planner, and scope. The running task moves to the group you name, default `main`, in `.handoff/cards/<group>.md`; its role folders get that prefix, keeping their memory. A missing planner is created. `.handoff/state.md` becomes a board with one `Active` group and always includes `main`; if the running task goes elsewhere, main gets a standing card. Later groups are added without changing existing ones.
 
-You talk only to planners: e.g. `art-planner` and `seo-planner`. Other roles take instructions from and report to their own planner, including questions and one-off audits. Each group's pipeline ends with its planner, then you.
+Main coordinates all groups and owns work outside their scopes or spanning several. Talk to `main-planner` by default; direct contact with `art-planner` or `seo-planner` is allowed. Other roles take instructions from and report to their own planner. A task given through main records `user via main-planner` in its group's `Decisions` and ends group-planner → main-planner → you; direct tasks end group-planner → you.
 
-Stop the working agent before giving task-mode work to another group's planner; that switches the active group. Discussion alone writes nothing and does not switch. Dirty files or a pending cross-group question block a switch; the planner asks you first. With "continue", the planner hands back to the role its card was waiting for instead of doing that role's work. New direction lets the planner take over. `接手` / `resume` reads the active card.
+Coordination instructions to main (priorities, directions, ownership, status) are recorded on its own card without switching `Active`; it may edit board scopes. Conversation mode still writes nothing. Main's own work switches like any group's work. Stop the working agent before a switch. You choose switches, or main follows a recorded user direction while holding the active card or after the worker stopped. If holding another group's card, main finishes and hands it back first, in the switch commit. Dirty files or a pending cross-group question block switching. Main uses "continue", handing to the target's existing `Relay-To`, never doing that group's work. Other planners never switch on their own. `接手` / `resume` reads the active card.
 
-When work crosses a boundary, the role asks its own planner. For example, `art-planner` hands its active card and a question file to `seo-planner`; SEO answers, records the outcome on both cards, and hands back. The active group stays art. If you give SEO work while its question is pending, it answers first, then switches. Under auto relay, if SEO's planner is not waiting, art's planner asks you to start it.
+When work crosses a boundary, the role asks its own planner. For example, art hands its active card and a question file directly to SEO's planner; SEO answers, records the outcome on both cards, and hands back. `Active` stays art. Disagreement or priorities go from the asking planner to main, which records its decision on the active card and both planners' cards, then hands back. If main needs you (including when main is a disagreeing party), it hands off to you. Unassigned work goes to main. Under auto relay, if the receiving planner is not waiting, the sender asks you to start it.
 
-Tell the group's planner `accepted` / `驗收通過` or `cancel`; for an inactive group, it closes only that card without switching, so the active group keeps going. Acceptance makes that card `done`. You may remove a finished group's board line and card, picking a remaining active group if needed. The board stays with at least one group.
+Tell main `accepted` / `驗收通過` or `cancel` to close the group it just reported (`Relay-To: user`), or name a group; main asks if unclear. Told to another planner, these apply to its group. Stop the worker first; closing an inactive card does not switch. Non-main cards become `done` and may be removed. Main is never removed or `idle` / `done`: without an own task its card is `Task: Coordinate groups`, `Status: handoff`, `Relay-To: user`, `Next action: waiting for the user`. Accepting/cancelling main's own task restores that state. Coordination notes do not change its `Status` or `Relay-To`.
 
 Restart auto relay windows with the prefixed roles when the second group opens: old waits exit because `state.md` became a board. Later switches keep waits alive: agents wake only for their role on the active card (including a cross-group question); a finished, changed, or removed home task stops its waits. Full rules: PROTOCOL §11.
 
@@ -73,6 +69,7 @@ Open one window per role (any tool, any machine), open the task, then say `接�
 - `.handoff/state.md`: the current task card, or the board in parallel mode (cards in `.handoff/cards/<group>.md`). Each card's git history is its handoff log.
 - `.handoff/memory.md`: facts every role needs. `.handoff/roles/<role>/memory.md`: one role's memory.
 - `docs/handoff/` (or the folder named in `AGENTS.md`): plans, specs, reviews, questions.
+- `.handoff/templates/`: project-owned document formats. An optional agents roster goes below the handoff block in `AGENTS.md` (see its commented example); you pick the agent per review.
 - `.handoff/PROTOCOL.md`: the full rules agents follow.
 
 ## Running agents from scripts (headless)

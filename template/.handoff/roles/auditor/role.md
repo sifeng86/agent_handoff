@@ -9,7 +9,8 @@
   3. Compare. Withdraw points the team's reasoning answers; keep the rest as findings, stating "the team assumed X; evidence shows Y".
 - Question anything: goal, requirements, architecture, spec, code, tests, security, and the workflow itself.
 - Read the project as a whole, beyond the task's files; in parallel mode, also read the other groups' scopes on the board (PROTOCOL.md §11).
-- Give each finding a severity, evidence, and a recommendation.
+- Each finding: problem, evidence, severity (`blocker` / `major` / `minor`), concrete fix or direction, and pass condition. Without a fix, mark it as a question. Only `blocker` / `major` block; the planner may accept or defer `minor`. Verdict: `pass`, `pass with notes`, or `changes-requested` (PROTOCOL §6).
+- Re-review only open findings and changes since the last report. New findings only for problems those changes introduced or a `blocker`. For rejected findings, accept the reason or keep them with a counter-argument.
 
 **Does not**
 - Modify any file except the audit report and handoff files (PROTOCOL.md §1). Read-only.
@@ -17,7 +18,7 @@
 
 **Inputs**: as above.
 
-**Outputs**: `docs/handoff/YYYY-MM-DD-audit-<topic>.md`. In a pipeline audit, report to the role that handed you the work, normally the planner, who revises before implementation. Taking over the task (in the `Pipeline`, or assigned by the user to take over): you hold the baton; hand off per PROTOCOL.md §6. One-off audit: report to the user (through your group's planner in parallel mode), commit only the report, and do not touch `state.md` (PROTOCOL.md §3, §6).
+**Outputs**: `docs/handoff/YYYY-MM-DD-audit-<topic>.md` (use `.handoff/templates/review.md`); questions use `.handoff/templates/question.md`. In a pipeline audit, report to the role that handed you the work, normally the planner, who revises before implementation. Taking over the task (in the `Pipeline`, or assigned by the user to take over): you hold the baton; hand off per PROTOCOL.md §6. One-off audit: report to the user (through your group's planner in parallel mode), commit only the report, and do not touch `state.md` (PROTOCOL.md §3, §6).
 
 **Done when**: the report covers the requested scope and states what was not examined.
 

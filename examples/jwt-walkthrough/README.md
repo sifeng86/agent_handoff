@@ -24,12 +24,12 @@
 | 00 | user | 開任務、寫 Pipeline checklist | planner | 「開任務」屬於任務模式 |
 | 01 | planner | 寫 plan | reviewer | 一般交棒：下一個沒打勾的項目 |
 | 02 | reviewer | 審 plan | planner | 換 provider、換機器 |
-| 03 | planner | 處理意見、寫 spec | implementer | 逐條處理審查意見 |
+| 03 | planner → reviewer → planner | 處理意見、寫 spec、同一 reviewer 複審通過 | implementer | 每條有修正方向與通過條件；通過才實作 |
 | 04 | implementer | 檢查 spec、實作第一步 | （不變） | 開工前檢查輸入；checkpoint |
 | 05 | implementer | 換帳號接手 | （不變） | quota 用完：同一角色換人，不算交棒；處理沒 commit 的修改 |
 | 06 | implementer | 發現 spec 有問題 | planner | 問負責的人，不自己猜 |
 | 07 | planner | 判斷這是使用者該做的決定 | user | 安全/範圍的取捨交給 user |
-| 08 | user → planner | 使用者直接找 planner 做決定 | implementer | user 不受 Pipeline 限制；決定記進 `Decisions` |
+| 08 | user → planner → reviewer → planner | 使用者決定，路由修訂複審通過 | implementer | user 不受 Pipeline 限制；決定記進 `Decisions` |
 | 09 | implementer | 完成實作 | planner | 交出結果與證據 |
 | 10 | planner | 驗證 | user | 自己跑驗證；交給使用者驗收 |
 | 11 | auditor | 臨時審計 | （不動 `state.md`） | 只要報告、不接手任務的角色不握棒子 |

@@ -53,7 +53,7 @@ Show one summary: git setup, unpushed commits that the push would also send, fil
 
 ## Step 4. Install
 1. Git setup from 2.1, if any. With an upstream: `git pull --ff-only`; if it fails, ask.
-2. Create `PROJECT/.handoff/` and copy from `TEMPLATE/template/.handoff/`: `PROTOCOL.md`, `wait.sh`, `memory.md`, `state.md`, `roles/_template/`, and only the chosen roles. For each new role, copy `_template/` and fill in `role.md` from the user's description.
+2. Create `PROJECT/.handoff/` and copy from `TEMPLATE/template/.handoff/`: `PROTOCOL.md`, `wait.sh`, `memory.md`, `state.md`, `templates/`, `roles/_template/`, and only the chosen roles. For each new role, copy `_template/` and fill in `role.md` from the user's description. The document templates, like roles, become project-owned; never overwrite existing files.
 3. `GUIDE.md`: copy `TEMPLATE/template/.handoff/GUIDE.md`, translated into the guide language (2.9) if it is not English. Keep commands, file names, and the quoted phrases agents react to (`接手` / `resume`, `驗收通過` / `accepted`, `自動接力` / `auto relay`) unchanged. Use the chosen artifacts folder and roles.
 4. Create the artifacts folder with an empty `.gitkeep` if it does not exist.
 5. `AGENTS.md`:
@@ -89,7 +89,7 @@ Show one summary: git setup, unpushed commits that the push would also send, fil
 `PROTOCOL.md`, `GUIDE.md`, and `wait.sh` are template-owned; replace them together (PROTOCOL §10 runs `wait.sh`). Everything else in `.handoff/` belongs to the project: never touch `memory.md` files or the content of `state.md`.
 1. Run the Step 1.1 git checks.
 2. Diff `TEMPLATE/template/.handoff/PROTOCOL.md` and `wait.sh` against the project's copies (a missing `wait.sh` is new). Summarize the changes for the user, including any local edits that the update would overwrite. `GUIDE.md` is regenerated as in Step 4.3.
-3. Diff roles (`TEMPLATE/template/.handoff/roles/` against `PROJECT/.handoff/roles/`), the field names in `state.md`, and the handoff block in `AGENTS.md`. If `state.md` has `Active:`, it is a board (PROTOCOL §11): compare template roles with the `<group>-<role>` folders and card fields with `.handoff/cards/*.md`; never restore unprefixed role folders or replace the board with a task card. For each difference, ask whether to apply it, one at a time.
+3. Diff roles (`TEMPLATE/template/.handoff/roles/` against `PROJECT/.handoff/roles/`), document templates (`TEMPLATE/template/.handoff/templates/` against `PROJECT/.handoff/templates/`; a missing directory is new), the field names in `state.md`, and the handoff block in `AGENTS.md`. If `state.md` has `Active:`, it is a board (PROTOCOL §11): compare template roles with the `<group>-<role>` folders and card fields with `.handoff/cards/*.md`; never restore unprefixed role folders or replace the board with a task card. For each difference, ask whether to apply it, one at a time; offer new/changed templates without overwriting project files.
 4. Confirm the summary (Step 3), `git pull --ff-only`, apply, verify, and commit as `chore: update agent handoff`. Push if agreed.
 
 ## Machine setup (once per machine)

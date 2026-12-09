@@ -80,7 +80,7 @@ Pipeline:
 - [ ] implementer: implement
 - [ ] planner: verify
 - [ ] user: accept
-Next action: Decide on each finding in docs/handoff/2026-11-04-review-plan-jwt.md, then write the spec.
+Next action: Decide on each finding in docs/handoff/2026-11-04-review-plan-jwt.md, write the spec, then return to the same reviewer for re-review.
 Completed: plan, review (changes-requested)
 Decisions:
 - HS256 with secret from env (plan §3)
@@ -100,6 +100,8 @@ Relay-To: planner
 ## 03 — planner writes the spec
 
 回到 `claude-opus-5-5`，Claude A 帳號，host-1。
+
+planner 在 spec §7 逐條附理由回覆 R1–R3，然後另一次交棒給同一 reviewer（`Relay-To: reviewer`）。reviewer 只檢查未結案意見與對應修改，round 2 給 `pass`，交回 planner（`Relay-To: planner`）。以下是通過後才交給 implementer 的快照；review 檔保留兩輪結果。
 
 ```
 Status: handoff
@@ -252,7 +254,7 @@ Relay-To: user
 
 ## 08 — user decides and goes straight to the planner
 
-使用者在 planner 的對話裡說：「選 1，/api/health 保持公開。」planner 先 `git pull`，看到 `Relay-To: user`，往前讀就知道是哪個問題。它把決定記進 `Decisions`、`Relay-To` 改成自己、修訂 spec（rev 2），再交給 implementer。
+使用者在 planner 的對話裡說：「選 1，/api/health 保持公開。」planner 先 `git pull`，看到 `Relay-To: user`，往前讀就知道是哪個問題。它把決定記進 `Decisions`、`Relay-To` 改成自己、修訂 spec（rev 2），另一次交棒給同一 reviewer，窄範圍複審變更的路由邊界。reviewer 回覆 `pass` 並交回 planner，才交給 implementer。
 
 ```
 Status: handoff
