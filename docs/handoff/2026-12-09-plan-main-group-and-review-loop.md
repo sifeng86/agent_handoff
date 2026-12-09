@@ -148,3 +148,5 @@ Planner acceptance (2026-12-09): reviewed every diff of `e60d959..e858b66`; own 
 - PASS: group task through main ended docs-planner -> main-planner -> user; `驗收通過` to main-planner closed docs, not main (`1f5f643..6f29d3d`).
 - Not run live: the planner rejecting a finding and a narrow re-review (the auditor passed with no findings; the loop was exercised in the real Neon reviews of this plan, rev 2-4); two non-main planners disagreeing and main arbitrating (covered by `examples/parallel-groups/`); opening from a task without a planner.
 - Observation: main's standing card kept the finished task's `Pipeline` checklist; the standing state should also clear `Pipeline` (and `Completed`).
+
+Standing-card fix (2026-12-09): implementer codex `e192e00` (PROTOCOL §11 Main, GUIDE): standing state also clears `Pipeline` and `Completed`. Planner reviewed the diff: accepted. Practice groups closed in handoff-practice `c081f77`.
