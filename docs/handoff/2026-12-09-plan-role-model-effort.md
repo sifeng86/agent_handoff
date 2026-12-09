@@ -1,7 +1,7 @@
 # Plan: model and reasoning effort per role
 
 Date: 2026-12-09. Baseline: `7745da8`. Author: planner (Claude Opus).
-Status: rev 1. Nothing here is implemented.
+Status: rev 2 (Sonnet insider check resolved). Nothing here is implemented.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal and user decisions (2026-12-09)
@@ -12,59 +12,72 @@ Why: the planner launched a headless Codex run for the implementer without choos
 ## 2. Out of scope
 - Checking or enforcing an agent's own model from inside a session (most tools cannot switch model mid-session, and an agent may not know its own model reliably).
 - Cost or quota tracking.
+- Model settings for subagents (each tool's default stays, as today).
+- Detecting a mismatch between an agent's own model and the roster.
 - New files or tooling: the setting lives in `AGENTS.md`, where the optional agents roster already is.
 
 ## 3. Design
 
 ### 3.1 Where the setting lives: the agents roster
-The commented roster example below the handoff block in `template/AGENTS.md` becomes an optional `## Agents` section with one line per role:
+An optional `## Agents` section in the project's `AGENTS.md`, below the handoff block (project-owned, like the rest of that file outside the block). One grammar:
 
 ```
 ## Agents
-<!-- One line per role: tool, model, reasoning effort. Empty or missing: the tool's default model, effort medium. -->
+<!-- - <role>[ <name>]: <tool>, <model>, <effort>
+     model: a model name, or `default` (the tool's default model); effort: low / medium / high.
+     A role with several lines (different names): the user picks one per task.
+     Parallel mode: <group>-<role> uses its own line if present, else the <role> line. -->
 - planner: Claude Code, opus, high
 - implementer: Codex, gpt-6.1-sol, medium
-- auditor: agy (Gemini), default, medium
+- auditor Neon: agy, default, medium
 ```
 
-- Fields: tool, model (`default` = the tool's default), effort (`low` / `medium` / `high`, or the tool's own level names; `default` = `medium`).
-- A role may have several lines when the user wants alternatives (e.g. two auditors, as this repo has Astra and Neon); a name in front tells them apart (`- auditor Neon: agy (Gemini), default, medium`). The user picks which one per task (in the `Pipeline` item or the instruction).
-- Parallel mode: a line for a base role (`implementer`) applies to every group's `<group>-implementer`; a line for `<group>-<role>` overrides it.
-- Subagents: an optional line `- <role> subagents: <model>, <effort>`; without one, the agent uses its tool's default for subagents (no change from today).
-
 ### 3.2 Who uses it
-- **An agent that launches another agent** for a role (headless `codex exec` / `claude -p` / `agy -p`, or a subagent): it reads the roster, passes the model and effort explicitly, and states them in its handoff or report ("implementer: Codex gpt-6.1-sol, effort medium"). No roster line: tool default, effort `medium`, and it says so; if the task or the user's words suggest a different choice, it asks the user first.
-- **The user opening a window**: GUIDE tells them to select the roster's model and effort in that tool when starting the role.
-- **Every role**: records the model and effort it ran with in its result, review, or handoff file when it knows them (one header line in the templates: `Agent: <tool>, <model>, <effort>`). It does not refuse to work on a mismatch; if it knows it differs from the roster, it says so once.
+- **An agent that launches another agent for a role** (headless `codex exec` / `claude -p` / `agy -p`, or a background agent the tool lets it start): it reads the roster and passes model and effort explicitly. No line for that role: the tool's default model and effort `medium`. Either way it states them in its handoff or report ("implementer: Codex, gpt-6.1-sol, medium"). If the tool cannot take an explicit model or effort, it asks the user.
+- **The user opening a window**: GUIDE says to select the roster's model and effort in that tool when starting the role.
+- **Every role** records the tool, model, and effort it ran with when it knows them: `Agent:` in result files; the review template's existing `Reviewer:` field becomes `<role, tool, model, effort>`.
 
 ### 3.3 Role files
-`**Suggested model**` lines in the default roles stay as advice for the user filling the roster, renamed `**Model advice**` and ending "(set the actual model and effort in the `AGENTS.md` roster)". `_template/role.md` the same.
+The `**Suggested model**` lines stay; each gets " Set the actual model and effort in the `AGENTS.md` roster." `_template/role.md` the same.
 
-### 3.4 Headless flags (verified ones only)
-GUIDE "Running agents from scripts (headless)" lists how to pass model and effort, only for flags verified on 2026-12-09:
-- Codex: `codex exec -m <model> -c model_reasoning_effort="<effort>"`.
-- Claude Code and agy: verify the flags during implementation (`claude --help`, `agy --help` where installed); if a flag cannot be verified on this machine, the GUIDE says "set the model in the tool's settings" instead of naming a flag.
+### 3.4 Headless flags
+GUIDE "Running agents from scripts (headless)" names only flags verified by `--help` on the implementing machine: Codex `codex exec -m <model> -c model_reasoning_effort="<effort>"` (used on 2026-12-09); Claude Code and agy flags are added only if their `--help` shows them; otherwise GUIDE says to set the model in the tool's settings.
 
 ## 4. Doc changes
-- `template/AGENTS.md`: the roster comment becomes the optional `## Agents` section (3.1), kept below the handoff block (project-owned, never overwritten).
-- PROTOCOL: one short paragraph (where: §9 Roles, or a new line in §0): model and effort per role come from the `AGENTS.md` roster; launching agents passes them explicitly; default `default` model, effort `medium`; never guess, ask when unsure. Records in result/review headers.
-- Templates `result.md`, `review.md`: header line `Agent: <tool>, <model>, <effort>`.
-- Roles: `Suggested model` → `Model advice` (3.3).
-- GUIDE: how to fill the roster; selecting the model when opening a window; headless flags (3.4).
-- README: one line in "How it works"; INSTALL: Step 2 asks optionally which tool/model/effort per chosen role and writes the roster (skippable; empty means defaults); Update offers the `## Agents` section if missing, never overwriting it.
-- Root `AGENTS.md`: convert this repo's "Agents" line into the roster format (planner Opus; implementer codex; auditor Astra; auditor Neon) with models and efforts the user confirms; a project decision line: "Model and effort per role come from the roster; agents never guess."
+- `template/AGENTS.md`: the roster comment becomes the commented `## Agents` section of 3.1 (grammar comment plus commented example lines).
+- PROTOCOL §9 (Roles): one short paragraph: model and effort per role come from the `AGENTS.md` roster; an agent launching another agent passes them explicitly, else the tool default and `medium`, and states which; it never guesses.
+- Templates: `result.md` gets `Agent: <tool, model, effort>`; `review.md` `Reviewer:` becomes `<role, tool, model, effort>`.
+- Roles: the pointer sentence on `Suggested model` (3.3), five files.
+- GUIDE: filling the roster; selecting the model when opening a window; headless flags (3.4); fix the "commented example" wording.
+- README: one line in "How it works"; fix the "roster comment" wording in "Templates and examples".
+- INSTALL: Step 2 asks optionally which tool, model, and effort per chosen role; Step 4.7 writes the `## Agents` section below the block only if the user gave values. Update does not offer it; its summary mentions the roster once if the project has none.
+- Root `AGENTS.md`: this repo's "Agents" line becomes a roster in the 3.1 grammar with the values the user confirms (§7); decision line: "Model and effort per role come from the roster; agents never guess."
+- `examples/parallel-groups/` and `examples/jwt-walkthrough/`: consistency check; add a roster to the parallel example's README if it names agents.
 
 ## 5. Verification
-1. Consistency grep: `Suggested model` gone; `Model advice`, `## Agents`, `effort` consistent across PROTOCOL, roles, templates, GUIDE, README, INSTALL, AGENTS.
-2. Headless check: the planner launches one Codex run for a role using the roster line (e.g. implementer gpt-6.1-sol, medium) and confirms the run's header shows that model and effort; then one run for a role with no roster line shows the default model and `medium`, and the report says so.
-3. Install dry run in a scratch folder: the roster question is offered and skippable; skipping leaves an empty section; Update on handoff-practice (scratch clone) adds the section only if missing.
-4. Parallel lookup: on paper (examples/parallel-groups): `art-implementer` uses the `implementer` line unless an `art-implementer` line exists.
+1. Consistency grep: `## Agents`, `effort`, `Suggested model` pointer, `Reviewer:`, `Agent:` across PROTOCOL, roles, templates, GUIDE, README, INSTALL, AGENTS, examples; one grammar everywhere.
+2. Headless check, output pasted in the planner's verify file:
+   - `codex exec -m gpt-6.1-sol -c model_reasoning_effort="medium" "<harmless prompt>"`: the run header shows `model: gpt-6.1-sol` and `reasoning effort: medium`;
+   - a role without a roster line: the launcher uses the default model and `medium` and says so in its report;
+   - `claude --help` and `agy --help` (where installed): the flags named in GUIDE appear; else GUIDE has no flag for that tool.
+3. Install dry run in a scratch folder: the roster question is skippable; skipping writes no section. Update dry run on a scratch clone of handoff-practice: no offer to add the section.
+4. Parallel lookup in the roster comment: `art-implementer` falls back to `implementer`.
 
 ## 6. Risks
-- Tool-specific model names go stale. Mitigation: the roster is project-owned and edited by the user; `default` always works.
-- An agent may not know its own model. Mitigation: it records only what it knows; enforcement is out of scope.
+- Model names go stale; the roster is the user's to edit and `default` always works.
 
 ## 7. Open questions for the user
-1. Root `AGENTS.md` roster for this repo: which model and effort for planner (Opus), implementer codex, auditor Astra, auditor Neon? Default proposal: planner `claude-opus-5-5`, high; implementer codex `gpt-6.1-sol`, medium; Astra `gpt-6-astra`, medium; Neon agy default, medium.
+1. This repo's roster: which model and effort for planner (Opus), implementer codex, auditor Astra, auditor Neon? Proposal: planner Claude Code `claude-opus-5-5` high; implementer codex Codex `gpt-6.1-sol` medium; auditor Astra Codex `gpt-6-astra` medium; auditor Neon agy `default` medium.
 
 ## 8. Review log
+### Sonnet (2026-12-09), on rev 1 (insider check), verdict `changes-requested`
+| # | Finding | Decision |
+|---|---|---|
+| F1 (major) | Roster grammar ambiguous (names, groups, subagents, `default`) | Accepted (3.1): one grammar; subagent lines cut. |
+| F2 (major) | "Ask if the task suggests otherwise" is a guess trigger | Accepted (3.2): missing line means default + `medium`, stated; ask only if the tool cannot take explicit values. |
+| F3 (major) | Roster write path in Install/Update; repeated offers | Accepted (4): Install Step 4.7 style; Update never offers it. |
+| F4 (major) | Verification on unverified flags and open models | Accepted (5.2): concrete commands, outputs pasted; §7 answered before implementation. |
+| F5 (minor) | `Agent:` duplicates `Reviewer:` | Accepted (3.2, 4). |
+| F6 (minor) | Missing files; PROTOCOL location | Accepted (4): §9; GUIDE/README wording; examples. |
+| F7 (minor) | Mismatch rule untestable | Accepted: cut (§2). |
+| Cuts | Subagent lines; mismatch rule; tool level names; rename churn; long risks | Accepted. |
