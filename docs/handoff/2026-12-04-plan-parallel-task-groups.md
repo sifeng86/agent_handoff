@@ -203,3 +203,6 @@ Disposition: approve with minor revisions; no further auditor round needed.
 | N6 (P2) | INSTALL/README Update breaks on a board (renamed roles, cards) | Accepted (4): Update compares against `<group>-<role>` and cards; never restores unprefixed roles. INSTALL added to the consistency grep. |
 | N7 (P2) | Removing the `Active` group leaves the board malformed | Accepted (3.6): `Active` moves to a remaining group; the last group is never removed. Case added (5.1). |
 | N8 (P3) | Opening a third group not described | Accepted (3.6). Case added (5.2). |
+
+### Planner acceptance of the implementation (2026-12-09)
+Implementer codex: `46bfdf7..67389fa`, fixes `79be76b`. The planner reviewed every diff and ran its own `wait.sh` harness (19 cases, all pass). Two P3 wording fixes (root AGENTS.md parallel qualifiers; auditor `Does not`) were relayed back and fixed. Implementation accepted; §5 item 2 (walkthrough with the user) follows.
