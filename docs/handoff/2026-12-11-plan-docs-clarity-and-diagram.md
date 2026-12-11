@@ -80,6 +80,6 @@ None.
 | F4 (major) | README by-hand Update overwrites a translated GUIDE | Accepted (new R8). |
 | F6 (minor) | Quick start / walk does not say the agent proposes the route | Accepted (R1, G2). |
 | F7 (minor) | Auto relay and `Relay-To: user` stop not shown | Accepted (§4 legend). |
-| Diagram | Missing verify-fail and question loop; `direction LR` ignored when linked; merged checker node | Accepted as one diagram (user asked for one): back-edge, `ASK` node, unlinked turn subgraph, checker node labelled by Pipeline. Two-diagram split not taken. |
+| Diagram | Missing verify-fail and question loop; `direction LR` ignored when linked; merged checker node | Accepted as one diagram (user asked for one): back-edge, `ASK` node, unlinked turn subgraph, checker node labelled by Pipeline. Two-diagram split not taken in rev 2; the user then allowed two (2026-12-11), and asked for Neon's opinion. |
 | §5 | Concrete greps, roster command, examples check, render fallback, parallel question | Accepted (§5). |
 | Cuts | R7 folded into R3; parallel detail removed from legend | Accepted. |
