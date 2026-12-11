@@ -37,10 +37,15 @@ Scope / not examined: Outsider review of plan rev 2 against `README.md`, `templa
 - Planner response: accepted; plan rev 3 R3 and G1.
 
 ## Re-review
-- <pending narrow re-review of F1–F2>
+- Re-review (rev 3, baseline `dc56c38`, diff `43413ba..dc56c38`):
+  - **F1 (`major`)**: Resolved. §4 legend now states only the agent handing off to `user` stops while other windows keep waiting.
+  - **F2 (`major`)**: Resolved. `UD` now reads `Owner or user answers,<br/>hands back`, matching PROTOCOL §6.
+  - **F3 (`minor`)**: Resolved. §4 split into two clean Mermaid diagrams (Task flow `TD`; Every handoff `LR` with valid dotted `wait.sh` edge).
+  - **F4 (`minor`)**: Resolved. R3 marks `pipeline:` optional in README/GUIDE "Start a task" rows, and G1 keeps `main-planner` switching per a recorded direction.
+  - No new issues introduced by the rev 3 changes.
 
 ## Verdict
-changes-requested
+pass
 
 ## Observations
 - Cold-read value: R1 (Quick start), G1 (GUIDE parallel table), G2 (end-to-end walk), R8 (by-hand Update not overwriting translated GUIDE), T1 (two comments in `template/AGENTS.md`), and G3/I1 (Codex headless `-s workspace-write` + `< /dev/null`) all fix genuine new-user and agent pain points without adding bloat.
