@@ -1,7 +1,7 @@
 # Plan: user-facing docs clarity and a flow diagram in README
 
 Date: 2026-12-11. Baseline: `b817c23`. Author: planner (Claude Opus).
-Status: rev 3 (Neon round 1 resolved). Nothing here is implemented.
+Status: rev 3 (Neon round 1 resolved; re-review `pass`, b115558). Awaiting user approval. Nothing here is implemented.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal (user, 2026-12-11)
