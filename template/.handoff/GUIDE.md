@@ -36,7 +36,7 @@ These are single-task shortcuts. In parallel mode, give work and acceptance to t
 ## Common pipelines
 The default is planner (spec + insider check) → auditor → planner (resolve findings and obtain pass) → implementer → planner (verify) → user. You choose the insider checker (any agent/model), which auditor, or no auditor per task. Copy-ready checklists: `examples/pipelines.md` in the [agent_handoff repo](https://github.com/sifeng86/agent_handoff). A one-off audit reports to you (through the planner in parallel mode) without taking over the card.
 
-Small fixes without a planner: your instruction is the spec (scope, expected behavior, how to check). In parallel mode, prefix roles with `<group>-` and end with the group's planner, then `main-planner` for tasks given through main, then you.
+Small fixes without a planner: your instruction is the spec (scope, expected behavior, how to check). Example: `you are implementer: <change>; expected: <behavior>; check: <command>`. In parallel mode, prefix roles with `<group>-` and end with the group's planner, then `main-planner` for tasks given through main, then you.
 
 | Role | Job |
 |---|---|
@@ -71,7 +71,7 @@ When opening a window for a role, select its model and effort in that tool. With
 
 ## Parallel tasks
 
-| You say | What happens |
+| Situation | What happens |
 |---|---|
 | Open a second group | Approve each group's name (no `-`), planner, and scope. The running task moves to `.handoff/cards/<group>.md` (default group: `main`); roles gain that prefix and keep their memory. `state.md` becomes a board with one `Active` group. |
 | Give work to main or a group's planner | Talk to `main-planner` by default; it coordinates and owns unassigned or shared work. Work given through main returns group-planner → main-planner → you; direct work returns group-planner → you. Coordination alone does not switch `Active`; main's own work does. |

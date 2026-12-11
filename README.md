@@ -170,7 +170,7 @@ Pipeline:
 
 Copy-ready routes: [`examples/pipelines.md`](examples/pipelines.md). A one-off audit reports to the user (through the planner in parallel mode) without changing the card.
 
-Small fixes without a planner: your instruction is the spec (scope, expected behavior, how to check). In parallel mode, prefix roles with `<group>-` and end with the group's planner, then `main-planner` for tasks given through main, then you.
+Small fixes without a planner: your instruction is the spec (scope, expected behavior, how to check). Example: `you are implementer: <change>; expected: <behavior>; check: <command>`. In parallel mode, prefix roles with `<group>-` and end with the group's planner, then `main-planner` for tasks given through main, then you.
 
 ## Templates and examples
 

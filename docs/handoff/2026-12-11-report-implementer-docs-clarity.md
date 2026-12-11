@@ -116,6 +116,31 @@ PASS: both Mermaid blocks match plan rev 3 exactly
 PASS: GUIDE and INSTALL use the same headless Codex command
 ```
 
+### Follow-up: cold-read fixes (2026-12-11)
+
+- Added the same small-fix instruction example to README and GUIDE: `you are implementer: <change>; expected: <behavior>; check: <command>`.
+- Renamed only the GUIDE parallel-task table's first header to `Situation`; the second remains `What happens`.
+- Command: `git diff --check`. Real output: none, exit 0.
+- Command (exit 0):
+```sh
+python3 - <<'PY'
+from pathlib import Path
+readme = Path('README.md').read_text()
+guide = Path('template/.handoff/GUIDE.md').read_text()
+small_fix = lambda text: next(line for line in text.splitlines() if line.startswith('Small fixes without a planner:'))
+assert small_fix(readme) == small_fix(guide)
+assert '`you are implementer: <change>; expected: <behavior>; check: <command>`' in small_fix(readme)
+assert '| Situation | What happens |' in guide
+assert '| You say | What happens |' not in guide
+print('PASS: identical small-fix example in README and GUIDE; parallel table header is Situation / What happens')
+PY
+```
+Real output:
+```text
+PASS: identical small-fix example in README and GUIDE; parallel table header is Situation / What happens
+```
+- Planner's follow-up relay reports the cold-read test passed all 10 questions and everything else is accepted. Returned to planner for acceptance of these two fixes.
+
 ## Known gaps
 - Planner acceptance remains: section 5.1 GitHub Mermaid rendering after push and section 5.2 fresh-agent cold-read test. Neither was run by the implementer.
 - Headless commands were checked for agreement, not executed; no machine setup was changed.
