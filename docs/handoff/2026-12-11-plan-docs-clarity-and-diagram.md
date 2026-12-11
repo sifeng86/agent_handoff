@@ -1,7 +1,7 @@
 # Plan: user-facing docs clarity and a flow diagram in README
 
 Date: 2026-12-11. Baseline: `b817c23`. Author: planner (Claude Opus).
-Status: rev 3 (Neon round 1 resolved; re-review `pass`, b115558). Awaiting user approval. Nothing here is implemented.
+Status: rev 3, implemented (`ba236c9`, fix `99897b2`) and accepted by the planner; GitHub render check and user acceptance pending.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal (user, 2026-12-11)
@@ -94,3 +94,12 @@ None.
 | F2 (major) | Question node always resolved by the user; PROTOCOL §6: the owner answers, user only when theirs or unclear | Accepted (§4: "Owner or user answers, hands back"). |
 | F3 (minor) | Split into task flow and one-handoff diagrams | Accepted (§4), with the `wait.sh` note as a dotted edge. |
 | F4 (minor) | `pipeline:` optional in "Start a task" rows; keep main-planner switching by recorded direction in G1 | Accepted (R3, G1). |
+
+## 9. Implementation and planner acceptance (2026-12-11)
+Implementer codex (Codex, gpt-6.1-sol, medium, headless): `ba236c9`; one fix round (`16af428` -> `99897b2`) from the cold-read test.
+Planner checks:
+- Diff reviewed against §3 and §4: all items present; Mermaid blocks match §4 drafts.
+- §5.2 cold-read: fresh Codex, README + GUIDE only, 10 questions: 10 correct, 0 not found. Q7 had to assemble the small-fix phrase: example added (fix round). GUIDE parallel table header renamed to "Situation".
+- §5.3 greps: no "fully commented" / "entire example"; every "resolve findings" reads "and obtain pass"; same Codex command in GUIDE and INSTALL; README by-hand Update no longer copies GUIDE.
+- §5.4 roster: uncommenting the example block yields `## Agents` plus roster lines only.
+- §5.1 GitHub render: pending (no local renderer; the user views README on GitHub).
