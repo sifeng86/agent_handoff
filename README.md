@@ -2,6 +2,14 @@
 
 A git-only handoff template for sequential work across agents (Claude Code, Codex, Antigravity `agy`, ...), accounts, machines, and humans. No CLI to install: just files and git.
 
+## Quick start
+
+1. [Install with an agent](#with-an-agent-recommended), then read `.handoff/GUIDE.md` in your project.
+2. Say `start task: <goal>`; the agent proposes the route (`Pipeline`) and you approve, or give `pipeline: ...` yourself.
+3. In the next agent, say `接手` / `resume` to continue.
+4. When `Relay-To: user`, decide and tell a role, usually the planner; in parallel mode, tell the group's planner.
+5. Say `驗收通過` / `accepted` when you accept the finished work.
+
 ## How it works
 
 - **One active agent at a time** (plus its own subagents). The work passes like a baton; git is the only channel.
@@ -12,15 +20,46 @@ A git-only handoff template for sequential work across agents (Claude Code, Code
 - **The user is above the pipeline**: in single-task mode, you can give the baton to any role at any time; in parallel mode, give work through the group's planner.
 - **Roles are folders** (`.handoff/roles/<role>/`) with their own instructions and memory, so any account, provider, or machine can play a role and inherit what it learned.
 - **Optional auto relay**: each agent waits in its own window and wakes when its role's turn comes, so you don't switch windows for every handoff (see `GUIDE.md`, PROTOCOL §10).
-- **Optional parallel task groups**: `state.md` becomes a board (`Active` and group scopes); `.handoff/cards/<group>.md` holds each task. `main` coordinates and owns unassigned work. Talk to `main-planner` by default, or directly to a group's planner; switch yourself or let main follow a recorded user direction (PROTOCOL §11).
-- **Configurable reviews**: choose the insider checker, auditor, or no auditor per task. Findings carry a fix and pass condition; configured reviews must pass before implementation.
+- **Optional parallel task groups**: keep several tasks open, with one active group and `main` coordinating them.
+- **Configurable reviews**: choose the checks per task; findings need a fix and pass condition, and configured reviews must pass before implementation.
 
 Rules: [`template/.handoff/PROTOCOL.md`](template/.handoff/PROTOCOL.md). Full example: [`examples/jwt-walkthrough/`](examples/jwt-walkthrough/).
 
+### Task flow
+
+```mermaid
+flowchart TD
+  U0(["User: start task"]) --> PL["planner<br/>plan + spec, insider check"]
+  PL --> RV{"reviewer / auditor<br/>(as the Pipeline says)"}
+  RV -- "changes-requested:<br/>findings with fix + pass condition" --> PF["planner<br/>answers each finding, revises"]
+  PF -- "re-review: open findings + changes" --> RV
+  RV -- "pass / pass with notes" --> IM["implementer<br/>checks spec, implements, writes result"]
+  IM --> VF["planner<br/>verifies"]
+  VF -- "problem" --> IM
+  VF -- "ok, Relay-To: user" --> UA(["User: 驗收通過 / accepted"])
+  UA --> DN["Status: done"]
+  PL -.-> ASK["question file,<br/>Relay-To: owner or user"]
+  RV -.-> ASK
+  IM -.-> ASK
+  ASK -.-> UD(["Owner or user answers,<br/>hands back"])
+```
+
+### Every handoff (one turn through git)
+
+```mermaid
+flowchart LR
+  T1["git pull"] --> T2["read state.md,<br/>role, memory"] --> T3["check inputs,<br/>work"] --> T4["update state.md<br/>Relay-To = next"] --> T5["commit + push"]
+  T5 -. "auto relay: next window's wait.sh wakes" .-> T1
+```
+
+The `Pipeline` in `.handoff/state.md` decides which boxes a task uses (auditor optional, insider check by a subagent or a reviewer, no planner for small fixes).
+With auto relay each window waits with `wait.sh` and wakes when `Relay-To` names its role; the agent that hands off to `user` stops and tells you, while other windows keep waiting.
+Parallel mode: see [Parallel mode](#parallel-mode).
+
 ## Prerequisites
 
-- The project is a git repo with a remote, and the branch you work on tracks it (`git pull` works).
-- Every machine and account you use can push to that remote.
+- The project is a git repo. A remote is needed for several machines/accounts and for auto relay; without one, everything works on one machine.
+- With a remote, the branch tracks it (`git pull` works), and every machine and account you use can push to it.
 - All handoffs happen on one branch (the default branch unless the project's `AGENTS.md` names another).
 
 ## Install into a project
@@ -68,12 +107,14 @@ With an agent: "Update agent handoff in this project, following `<path-or-URL>/I
 By hand: only `PROTOCOL.md`, `GUIDE.md`, and `wait.sh` are template-owned; everything else in `.handoff/` belongs to the project.
 
 ```bash
-cp template/.handoff/PROTOCOL.md template/.handoff/GUIDE.md template/.handoff/wait.sh "$P/.handoff/"
+cp template/.handoff/PROTOCOL.md template/.handoff/wait.sh "$P/.handoff/"
 diff -ru template/.handoff/roles "$P/.handoff/roles"   # merge role changes by hand
 diff -ru template/.handoff/templates "$P/.handoff/templates"  # offer new/changed templates; merge by hand
 diff template/.handoff/state.md "$P/.handoff/state.md"  # add or remove fields by hand
 diff <(sed -n '/handoff:begin/,/handoff:end/p' template/AGENTS.md) <(sed -n '/handoff:begin/,/handoff:end/p' "$P/AGENTS.md")  # refresh the block by hand
 ```
+
+Re-translate the new `GUIDE.md` into your guide language, or ask an agent to update (it does this).
 
 If `state.md` has `Active:`, it is a board: compare template roles with the project's `<group>-<role>` folders and template card fields with `.handoff/cards/*.md`. Never restore unprefixed role folders or replace the board with a task card.
 
@@ -82,9 +123,12 @@ If `state.md` has `Active:`, it is a board: compare template roles with the proj
 | You want to | Say | Mode |
 |---|---|---|
 | Ask a question or discuss | anything | conversation: writes nothing |
-| Start a task | "start task: ..., pipeline: ..." | task |
+| Start a task | "start task: ..." (optional: "pipeline: ...") | task |
 | Continue whoever's turn it is | "resume" / "接手" | task |
 | Give the baton to a specific role | "you are planner, ..." | task |
+| One-off opinion without taking over | "as auditor, give me a report on ..." | report only; leaves the card unchanged |
+| Accept finished work | "驗收通過" / "accepted" | task |
+| See where things stand | "status?" / "現在狀態如何？" | conversation unless given as task-mode coordination |
 | Let agents take turns by themselves | "接手，自動接力" here, "<role>，自動接力" in each other window | task (PROTOCOL §10) |
 | Make a role or the project remember something | "implementer, remember: ..." / "remember: ..." | writes only that memory file |
 
@@ -92,7 +136,14 @@ In single-task mode, when an agent hands a problem to you (`Relay-To: user`), de
 
 In single-task mode, to accept finished work, tell any agent "accepted" / "驗收通過": it ticks the `user` item and sets `Status: done`.
 
-In parallel mode, talk to `main-planner` by default, or directly to a group's planner. Coordination instructions to main do not switch `Active`; own work does. Stop the working agent before switching. Other roles report to their own planner. Tasks given through main return through main; `accepted` / `cancel` to main closes the card it reported, or the group you name. Main's own card returns to its standing state, never `done`.
+### Parallel mode
+
+- Open a second group when you want another task open; approve its name, planner, and scope.
+- Talk to `main-planner` by default, or directly to a group's planner. Tasks given through main return through main.
+- Stop the working agent before switching groups. You switch, or `main-planner` follows a recorded user direction; coordination instructions alone do not switch `Active`.
+- Tell the group's planner `accepted` / `cancel` to close its task, or name the group to main. Closing a task does not switch groups; main returns to its standing coordination card, never `done`.
+
+See the installed `.handoff/GUIDE.md`, "Parallel tasks", and [PROTOCOL §11](template/.handoff/PROTOCOL.md#11-optional-parallel-task-groups).
 
 ## Default roles
 
@@ -111,7 +162,7 @@ Choose the route per task: who checks the spec, which auditor, or no auditor. Wr
 Pipeline:
 - [ ] planner: spec + insider check (subagent, or reviewer)
 - [ ] auditor: whole-project impact
-- [ ] planner: resolve findings
+- [ ] planner: resolve findings and obtain pass
 - [ ] implementer: implement
 - [ ] planner: verify
 - [ ] user: accept
@@ -119,9 +170,7 @@ Pipeline:
 
 Copy-ready routes: [`examples/pipelines.md`](examples/pipelines.md). A one-off audit reports to the user (through the planner in parallel mode) without changing the card.
 
-Without a planner (small fixes), your instruction is the spec: state scope, expected behavior, and how to verify, or the implementer will ask.
-
-Small-fix shortcuts without a planner apply to single-task projects. In parallel mode, prefix role names with `<group>-`; end with the group's planner, then `main-planner` for tasks given through main, then `user`.
+Small fixes without a planner: your instruction is the spec (scope, expected behavior, how to check). In parallel mode, prefix roles with `<group>-` and end with the group's planner, then `main-planner` for tasks given through main, then you.
 
 ## Templates and examples
 
@@ -129,7 +178,7 @@ Small-fix shortcuts without a planner apply to single-task projects. In parallel
 - [`examples/pipelines.md`](examples/pipelines.md): configurable Pipeline checklists.
 - [`examples/parallel-groups/`](examples/parallel-groups/): main/art/seo coordination, review, and acceptance.
 - [`examples/jwt-walkthrough/`](examples/jwt-walkthrough/): a single-task relay across accounts and machines.
-- [`template/AGENTS.md`](template/AGENTS.md): fully commented optional `## Agents` roster example below the handoff block (tool, model, effort per role).
+- [`template/AGENTS.md`](template/AGENTS.md): optional `## Agents` roster in a commented example block below the handoff block (tool, model, effort per role); the grammar comment stays when you activate it.
 
 ## Tool environment notes
 

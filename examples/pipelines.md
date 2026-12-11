@@ -64,7 +64,7 @@ Pipeline:
 - [ ] planner: resolve findings and obtain pass
 - [ ] implementer: implement
 - [ ] reviewer: code against spec
-- [ ] planner: resolve findings, obtain pass, and verify
+- [ ] planner: resolve findings and obtain pass, then verify
 - [ ] user: accept
 ```
 
