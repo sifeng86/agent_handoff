@@ -1,7 +1,7 @@
 # Plan: user-facing docs clarity and a flow diagram in README
 
 Date: 2026-12-11. Baseline: `b817c23`. Author: planner (Claude Opus).
-Status: rev 3, implemented (`ba236c9`, fix `99897b2`) and accepted by the planner; GitHub render check and user acceptance pending.
+Status: rev 3, implemented and accepted by the user (2026-12-14).
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 
 ## 1. Goal (user, 2026-12-11)
@@ -103,3 +103,5 @@ Planner checks:
 - §5.3 greps: no "fully commented" / "entire example"; every "resolve findings" reads "and obtain pass"; same Codex command in GUIDE and INSTALL; README by-hand Update no longer copies GUIDE.
 - §5.4 roster: uncommenting the example block yields `## Agents` plus roster lines only.
 - §5.1 GitHub render: pending (no local renderer; the user views README on GitHub).
+
+User acceptance: "驗收通過" (2026-12-14), including the GitHub render check.
