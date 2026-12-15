@@ -13,7 +13,7 @@ Scope / not examined: Outsider review of plan rev 2 against Astra's [assessment]
 - Severity: minor
 - Fix or direction: Reword §3.3 line 41 to `"who revises the plan before implementation, or routes code fixes to the implementer before verification"` (or `"so the author revises before the next step"`), and note in `PROTOCOL.md` §6 line 73 that for a code review the author (implementer) fixes and returns to the same reviewer without restarting plan/spec reviews.
 - Pass condition: Pass when neither `auditor/role.md` nor `PROTOCOL.md` §6 implies the planner writes production code on a code-review `changes-requested` (minor: apply directly during implementation).
-- Planner response: <pending>
+- Planner response: accepted; plan rev 3 §3.3 (auditor role wording; PROTOCOL §6 code-review sentence). Observation on Step 1.1 also accepted (§3.1).
 
 ## Re-review
 - Not required (`pass with notes`; 0 blocker, 0 major).

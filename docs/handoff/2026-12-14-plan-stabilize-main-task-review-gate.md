@@ -1,7 +1,7 @@
 # Plan: stabilize update of main-less boards, task identity, and review gates
 
 Date: 2026-12-14. Baseline: `fb86d55`. Author: planner (Claude Opus).
-Status: rev 2 (Sonnet insider check resolved). Nothing here is implemented.
+Status: rev 3 (Neon `pass with notes`; F1 and one observation applied). Nothing here is implemented.
 Reviews: Sonnet (insider), then one auditor chosen by the user.
 Source: Astra's [assessment](2026-12-14-audit-project-assessment.md) F1–F3 and the planner's [response](2026-12-14-response-project-assessment.md). User approved this scope on 2026-12-14 ("開新任務處理 F1、F2、F3").
 
@@ -21,7 +21,7 @@ Source: Astra's [assessment](2026-12-14-audit-project-assessment.md) F1–F3 and
     - board line `- main: planner main-planner; scope: coordination of all groups, and everything no other group's scope covers`, placed first under `Groups:`;
     - `.handoff/roles/main-planner/` with `role.md` copied from the template planner and an empty `memory.md`; no other `main-*` roles (the role diff does not offer them);
     - `.handoff/cards/main.md`, the standing card: `Task: Coordinate groups`, `Status: handoff`, `Relay-To: user`, `Next action: waiting for the user`, `Pipeline` and `Completed` empty.
-    - Nothing else changes: `Active`, other board lines, cards (including any `Relay-To`), roles, and memories stay. Step 1.1 already requires a clean tree before applying.
+    - Nothing else changes: `Active`, other board lines, cards (including any `Relay-To`), roles, and memories stay. If `.handoff/` has uncommitted changes, ask before applying (Step 1.1 only inspects `git status`).
     - Waiting windows of other groups keep waiting: `wait.sh` checks only the window's own group and home card.
   - Board has a group named `main` whose scope is not coordination: ask the user whether that group becomes the coordinator (its board scope gains the coordination text) or is renamed first; change nothing until answered.
   - Declined: change nothing in `state.md`, cards, or roles; say that disputes between groups then go to the user.
@@ -38,7 +38,8 @@ Source: Astra's [assessment](2026-12-14-audit-project-assessment.md) F1–F3 and
 Shared wording: "A review configured in the Pipeline gates the next step for its artifact: a plan or spec review gates implementation; a code review gates verification and acceptance."
 - **PROTOCOL §6 "Review loop"**: replace "When the Pipeline includes review/audit, implementation waits for `pass` / `pass with notes`." with the shared wording plus "(`pass` / `pass with notes`)". The existing "returns to the same reviewer/auditor" sentence stays.
 - **planner role** "Implementation waits for each configured review/audit to pass." → the shared wording.
-- **auditor role** line 21 "who revises before implementation" → "who revises the plan before implementation, or the code before verification".
+- **auditor role** line 21 "who revises before implementation" → "so the author revises: the planner its plan or spec before implementation, the implementer its code before verification".
+- **PROTOCOL §6 "Review loop"**, one more sentence: "For a code review, the implementer fixes and returns to the same reviewer/auditor; plan/spec reviews are not repeated." The planner still answers findings but never writes production code.
 - **GUIDE** line 31 ("revises until the checks pass": add "plan/spec checks"), line 48 ("Configured reviews must end ... before implementation"); **README** line 24; **`examples/pipelines.md`** line 3: same meaning, short. README "obtain pass" lines and recipes unchanged.
 
 ## 4. Verification
@@ -68,3 +69,10 @@ None.
 | A5 (minor) | Missed GUIDE:31 and auditor role; keep "configured in the Pipeline"; drop duplicate "same checker" | Accepted (3.3). |
 | A6 (major) | Fixture could push to the real repo; wait cap / upstream not proving survival | Accepted (4.1: local bare origin, wait started before update, cap 70). |
 | Wait survival | Adding main does not exit other groups' waits | Accepted (3.1 note; 4.1 check). |
+
+### Neon (2026-12-14), on rev 2 (outsider), verdict `pass with notes`
+| # | Finding | Decision |
+|---|---|---|
+| F1 (minor) | Auditor role / §6 wording implied the planner revises code | Accepted (3.3: author revises; code fixes by the implementer, same reviewer, no plan re-review). |
+| Observation | Step 1.1 does not enforce a clean tree, contrary to rev 2's claim | Accepted (3.1: ask if `.handoff/` is dirty). |
+No re-review needed (`pass with notes`). Rev 3 goes to the user for approval.
